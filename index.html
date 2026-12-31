@@ -2497,7 +2497,7 @@ function ieumDailyFrame(m){
     art=m.photoData
       ? '<span class="gArt"><img src="'+m.photoData+'" alt=""></span>'
       : '<span class="gArt gPostcard" style="'+ieumDailyTintStyle(m)+'"><span>'+esc(m.emoji||'📷')+'</span></span>';
-    plaque='<span class="gPlaque"><strong>'+esc(m.title||'제목 없는 기록')+'</strong><span>'+esc(ieumDailyDateText(m.date))+' · '+esc(who.emoji+' '+who.name)+(m.shared?' · '+esc(author):'')+'</span></span>';
+    plaque='<span class="gPlaque"><strong>'+esc(m.title||'제목 없는 기록')+'</strong><span>'+esc(ieumDailyDateText(m.date))+' · '+esc(m.shared?author:(who.emoji+' '+who.name))+'</span></span>';
     label=(m.title||'기록')+' 크게 보기';
   } else if(isQuote){
     var q=ieumBoardQuote(m);
@@ -2510,7 +2510,7 @@ function ieumDailyFrame(m){
     label=q.text+' · '+author+' 크게 보기';
   } else {
     art='<span class="gArt gLetter"><span class="gLetterSeal">♥</span><span class="gLetterText">'+esc(m.text||'')+'</span></span>';
-    plaque='<span class="gPlaque"><strong>'+esc(m.title||'제목 없는 기록')+'</strong><span>'+esc(ieumDailyDateText(m.date))+' · '+esc(who.emoji+' '+who.name)+(m.shared?' · '+esc(author):'')+'</span></span>';
+    plaque='<span class="gPlaque"><strong>'+esc(m.title||'제목 없는 기록')+'</strong><span>'+esc(ieumDailyDateText(m.date))+' · '+esc(m.shared?author:(who.emoji+' '+who.name))+'</span></span>';
     label=(m.title||'기록')+' 크게 보기';
   }
   return '<button type="button" class="gItem'+(isQuote?' gItemQuote':'')+'" onclick="ieumOpenMemory(\''+ieumDailySafeId(m.id)+'\')" aria-label="'+esc(label)+'" title="'+esc(isQuote?(ieumBoardQuote(m).text+' · '+author):(m.title||''))+'">'
@@ -2571,7 +2571,7 @@ function ieumOpenMemory(id){
   }
   var body=(isPhoto&&m.text)?'<p class="dailyBigText">'+esc(m.text)+'</p>':'';
   var kindTag=isQuote?'🏷️ 글귀':(isPhoto?'📷 사진':'💌 편지');
-  var meta='<div class="dailyBigMeta"><span class="dailyKindTag">'+kindTag+'</span><span>'+esc(ieumDailyDateText(m.date))+'</span><span class="dailyBigAuthor">'+esc(author)+'</span>'+(isQuote?'':'<span>'+esc(who.emoji+' '+who.name)+'</span>')+'</div>';
+  var meta='<div class="dailyBigMeta"><span class="dailyKindTag">'+kindTag+'</span><span>'+esc(ieumDailyDateText(m.date))+'</span><span class="dailyBigAuthor">'+esc(author)+'</span>'+((isQuote||m.shared)?'':'<span>'+esc(who.emoji+' '+who.name)+'</span>')+'</div>';
   var heading=isQuote?ieumBoardQuote(m).text:(m.title||'제목 없는 기록');
   var canDel=ieumBoardCanDelete(m);
   var delLabel=m.shared?'보드에서 내리기':'이 기록 지우기';
