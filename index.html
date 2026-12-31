@@ -1585,7 +1585,7 @@ function ieumSaveDaily(){
   var kind=(kEl&&kEl.value==='letter')?'letter':'photo';
   var title=(titleEl&&titleEl.value||'').trim();
   var text=(textEl&&textEl.value||'').trim();
-  var date=(dateEl&&dateEl.value)||S.testDate;
+  var date=(dateEl&&/^\d{4}-\d{2}-\d{2}$/.test(dateEl.value||''))?dateEl.value:S.testDate;
   var withId=(withEl&&withEl.value)||'';
   if(withId&&!contact(withId)) withId='';
   if(kind==='letter'&&!text){ alert('편지 내용을 적어주세요.'); if(textEl) textEl.focus(); return; }
