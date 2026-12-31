@@ -242,6 +242,67 @@
 .pcxSug{margin-top:10px;background:#eef3fb;border:1px solid #d3e0f2;border-radius:14px;padding:10px 12px;font-size:13px;font-weight:600;color:#2f4a6d;line-height:1.5}
 .pcxSugK{font-size:11px;font-weight:800;color:#4c6c96;margin-bottom:4px}
 @media(max-width:760px){.pcxCard{flex-direction:column;gap:8px}.pcxPup{width:68px}.pcxPup svg{width:68px}.pcxLine{font-size:14.5px}}
+
+/* ---------- 🐾 강아지 수다 카드 (홈 · 강아지가 물고 온 주기 편지 바로 아래) ---------- */
+.pchatSec{margin-top:14px}
+.pchatCard{position:relative;background:linear-gradient(155deg,#fffdf8 0%,#fbf3e4 100%);border:1.5px dashed #d8c6a6;border-radius:20px;padding:16px 18px 14px;box-shadow:0 10px 26px #8a6d441c}
+.pchatCard:before{content:"";position:absolute;inset:5px;border:1px solid #f1e5cd;border-radius:15px;pointer-events:none}
+.pchatCard>*{position:relative;z-index:1}
+.pchatHead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.pchatPup{flex:none;width:76px;display:block}
+.pchatPup svg{display:block;width:76px;height:auto;animation:pchatPupBob 2.8s ease-in-out infinite;transform-origin:50% 90%}
+.pchatHeadTxt{flex:1;min-width:160px}
+.pchatKicker{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;background:#f9efdf;color:#8a5a2b;border:1px solid #eddcc2}
+.pchatTitle{font-size:15.5px;font-weight:750;line-height:1.45;margin-top:6px;color:var(--ink);letter-spacing:-.2px}
+.pchatGeoBtn{flex:none;border:1px solid #d8c6a6;background:#fffdf8;color:#8a5a2b;border-radius:20px;padding:7px 12px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+.pchatGeoBtn.on{background:#eef4ec;border-color:#bcd6c2;color:#2f5d46}
+.pchatThread{display:flex;flex-direction:column;gap:8px;margin:12px 0 8px;max-height:460px;overflow-y:auto}
+.pchatBub{display:flex;gap:7px;align-items:flex-end}
+.pchatBub.me{justify-content:flex-end}
+.pchatMiniPup{flex:none;width:34px;display:block}
+.pchatMiniPup svg{display:block;width:34px;height:auto}
+.pchatBubble{background:#fffdf8;border:1px solid #ecdfc8;border-radius:14px 14px 14px 4px;padding:9px 12px;font-size:13.5px;font-weight:600;line-height:1.5;color:var(--ink);max-width:88%}
+.pchatBub.me .pchatBubble{background:var(--deep);color:#fff;border-color:var(--deep);border-radius:14px 14px 4px 14px}
+.pchatRemBubble{padding:8px 11px;min-width:230px}
+.pchatRemember{display:flex;gap:9px;align-items:center}
+.pchatRemember.saved{display:block}
+.pchatRemember.undone{font-size:13px;font-weight:600;color:#8a7a63}
+.pchatRemIcon{flex:none;width:66px;display:inline-flex;align-items:center}
+.pchatRemIcon svg{display:block;width:64px;height:auto}
+.pchatRemBody{flex:1;min-width:0}
+.pchatRemBody strong{display:block;font-size:13.5px;font-weight:750;line-height:1.4;color:var(--ink)}
+.pchatRemSub{font-size:11px;color:#8a7a63;margin-top:2px;line-height:1.45}
+.pchatRemPup{animation:pchatScribble 1s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.pchatRemNote{animation:pchatNoteBob .9s ease-in-out infinite;transform-box:fill-box;transform-origin:20% 85%}
+.pchatRemDots circle{animation:pchatTwinkle 1.2s ease-in-out infinite}
+.pchatRemDots circle:nth-child(2){animation-delay:.2s}
+.pchatRemDots circle:nth-child(3){animation-delay:.4s}
+.pchatDots{display:inline-flex;gap:3px;margin-left:3px;vertical-align:middle}
+.pchatDots i{width:4px;height:4px;border-radius:50%;background:#c9a26d;display:inline-block;animation:pchatTwinkle 1s ease-in-out infinite}
+.pchatDots i:nth-child(2){animation-delay:.18s}
+.pchatDots i:nth-child(3){animation-delay:.36s}
+.pchatSavedHead{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:800;color:#2f5d46}
+.pchatSavedCheck{font-size:15px}
+.pchatSummary{display:flex;flex-wrap:wrap;gap:5px;margin:7px 0 5px}
+.pchatSumItem{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:650;color:#5c5140;background:#f9efdf;border:1px solid #eddcc2;border-radius:14px;padding:3px 8px;white-space:nowrap}
+.pchatSumK{font-size:10px;font-weight:800;color:#a58b62;letter-spacing:.1px}.pchatSumV{font-weight:750;color:#4a3f30}
+.pchatSavedSub{font-size:11.5px;color:#8a7a63;line-height:1.45}
+.pchatPvActions{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
+.pchatMiniBtn{border:1px solid #d8c6a6;background:#fffdf8;color:var(--deep);border-radius:14px;padding:5px 11px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.pchatMiniBtn.ghost{color:#8a7a63;border-color:#e2d5bd;background:transparent}
+.pchatChips{display:flex;gap:7px;flex-wrap:wrap;margin:6px 0 2px}
+.pchatChip{border:1px solid #e2d5bd;background:#fffdf8;border-radius:20px;padding:8px 12px;font:inherit;font-size:13px;font-weight:600;color:var(--ink);cursor:pointer}
+.pchatChip:hover{border-color:#c9b48d;background:#fff9ec}
+.pchatInputRow{display:flex;gap:8px;margin-top:10px}
+.pchatInputRow input{flex:1;min-width:0}
+.pchatFoot{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.pchatPrivacy{margin-left:auto;color:#a39680}
+@keyframes pchatPupBob{0%,100%{transform:rotate(-2deg) translateY(0)}50%{transform:rotate(2.5deg) translateY(-1.5px)}}
+@keyframes pchatScribble{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+@keyframes pchatNoteBob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-1.6px) rotate(-2deg)}}
+@keyframes pchatTwinkle{0%,100%{opacity:.25}50%{opacity:1}}
+@media(max-width:760px){.pchatCard{padding:14px 14px 13px}.pchatPup{width:58px}.pchatPup svg{width:58px}.pchatTitle{font-size:14.5px}.pchatPrivacy{margin-left:0;width:100%}}
+@media (prefers-reduced-motion:reduce){.pchatPup svg,.pchatRemPup,.pchatRemNote,.pchatRemDots circle,.pchatDots i{animation:none!important}}
 </style></head><body><div class="app"><aside class="side"><div class="brand">이음 <span style="font-size:13px;letter-spacing:1px">IEUM</span></div><div class="tag">AI가 기억하고, 사람이 이어가는 인연.</div><nav class="nav" id="nav"></nav><div class="sidebottom"><button class="pill" style="width:100%" onclick="openAdmin()">⚙ 테스트 패널</button><div class="profilemini" onclick="profile()" style="cursor:pointer" title="내 프로필 열기"><div class="avatar">🙂</div><div style="flex:1;min-width:0"><strong id="sideName">이윤석</strong><div class="tiny" id="sideAccountMeta">내 인연 공간</div></div></div><button class="pill" id="ieumAuthQuickBtn" onclick="ieumQuickAuthAction()" style="width:100%;margin-top:8px;justify-content:center;background:#f3efe7;border-color:#d8cfc0;color:#5a4d3c;font-weight:600">로그아웃</button></div></aside><main class="content"><header class="top"><div><div class="date" id="todayLabel"></div><h1 id="title">오늘, 인연을 잇다</h1></div><div class="actions"><button class="pill" id="editToggle" onclick="toggleEditMode()">✎ 편집 모드</button><button class="pill" onclick="profile()">🙂 <span id="meLabel">이윤석</span></button></div></header><div id="view"></div></main></div><div class="bottomnav" id="bottomnav"></div><div id="modalroot"></div><div id="adminroot"></div><div id="authroot"></div><div id="editroot"></div><script src="https://t1.kakaocdn.net/kakao_js_sdk/2.7.2/kakao.min.js" crossorigin="anonymous"></script><script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -1849,7 +1910,7 @@ function kakaoAuthInfo(){
 function handlePendingInvite(){if(!window.pendingInvite)return;let raw=window.pendingInvite;window.pendingInvite=null;try{let x=invitePayload(raw);if(!x||x.id===S.currentUser)return;openModal(`<h2>${esc(x.name)}님의 초대</h2><p>${esc(x.name)}님이 당신과의 인연을 이음에서 이어가고 싶어 해요.</p><div class="banner">${(typeof ieumFsReady==='function'&&ieumFsReady())?'친구가 수락하면 양쪽 기기에 자동으로 친구 추가돼요! 수락 즉시 상대 기기에도 인연과 대화방이 실시간으로 나타납니다.':'이 초대는 브라우저 간 공유용 링크입니다. 친구가 수락하면 이 기기에는 친구가 인연으로 등록됩니다. 상대방 기기와 실시간 동기화하려면 서버가 필요합니다.'}</div><button class="btn" onclick="acceptLinkInvite('${esc(x.id)}','${esc(x.name)}')">친구 추가</button> <button class="btn line" onclick="closeModal()">나중에</button>`)}catch{}}function addFriendToState(st,friendId,friendName,friendEmoji,dateStr){if(!st||!friendId||friendId===st.currentUser)return false;let changed=false;if(!Array.isArray(st.users))st.users=[];if(!Array.isArray(st.contacts))st.contacts=[];if(!Array.isArray(st.messages))st.messages=[];if(!st.users.some(u=>u.id===friendId)){st.users.push({id:friendId,name:friendName||'친구',emoji:friendEmoji||'🧑🏻',role:'친구'});changed=true}if(!st.contacts.some(c=>c.id===friendId)){st.contacts.push({id:friendId,last:dateStr,cycle:30,meet:dateStr,notes:'',interest:'',groupIds:[]});changed=true}if(!st.messages.some(m=>m.with===friendId)){st.messages.push({id:'c_'+friendId,with:friendId,msgs:[]});changed=true}return changed}
 function mirrorMutualToOtherAccount(otherId,me,dateStr){return false}
 function syncMutualContactsForCurrent(){return false}
-function acceptLinkInvite(id,name){if(!id||id===S.currentUser){closeModal();return}let me=user(S.currentUser),selfChanged=addFriendToState(S,id,name,'🧑🏻',S.testDate),otherChanged=mirrorMutualToOtherAccount(id,me,S.testDate);if(selfChanged){save();log(`${name} 초대 수락 · 상호 인연 추가`)}else if(otherChanged){log(`${name}님에게도 상호 인연 반영`)}try{ieumFsAcceptInvite(id,name)}catch(e){}closeModal();render()}function render(){document.getElementById('todayLabel').textContent=fmt(S.testDate)+' · '+new Date(S.testDate+'T12:00:00').toLocaleDateString('ko-KR',{weekday:'long'});let me=user(S.currentUser);document.getElementById('meLabel').textContent=me.name;let _qb=document.getElementById('ieumAuthQuickBtn');if(_qb){let _in=false;try{let _a=ieumAuthInit();if(_a&&_a.currentUser)_in=true}catch(e){}_qb.textContent=_in?'로그아웃':'로그인';}document.getElementById('sideName').textContent=me.name;document.getElementById('nav').innerHTML=NAV.map(([id,n,ic])=>`<button class="${S.tab===id?'active':''}" onclick="go('${id}')"><i>${ic}</i>${n}</button>`).join('');document.getElementById('bottomnav').innerHTML=NAV.map(([id,n,ic])=>`<button class="${S.tab===id?'active':''}" onclick="go('${id}')"><i>${ic}</i>${n}</button>`).join('');let titles={home:'오늘, 인연을 잇다',people:'나의 인연',moments:'우리의 일상',chat:'대화가 이어지는 곳',memories:'함께한 시간'};document.getElementById('title').textContent=titles[S.tab];let ieumDraft=document.getElementById('chatInput')?document.getElementById('chatInput').value:'';let v=document.getElementById('view');v.innerHTML=({home:home,people:people,moments:moments,chat:chat,memories:memories}[S.tab])();applyEditOverrides();if(S.tab==='chat'){let ieumCi=document.getElementById('chatInput');if(ieumCi&&ieumDraft)ieumCi.value=ieumDraft;setTimeout(fillMessages,0)}let et=document.getElementById('editToggle');if(et)et.classList.toggle('active',!!S.editMode);save()}function go(t){S.tab=t;render();if(t==='chat')setTimeout(fillMessages,0)}function recs(){let m=S.testDate.slice(5,7),d=S.testDate.slice(8,10);let special=m==='03'?['u_min']:m==='05'&&d==='08'?['u_mom']:m==='05'&&d==='15'?['u_teacher']:m==='12'?['u_hyun']:[];let due=S.contacts.filter(c=>days(c.last,S.testDate)>=c.cycle).map(c=>c.id);let ids=[...new Set([...special,...due])].filter(id=>S.contacts.some(c=>c.id===id));if(!ids.length&&S.contacts.length)ids=[S.contacts[0].id];return ids.slice(0,4)}function home(){if(!S.contacts.length)return `<div class="card hero"><span class="badge">나만의 인연 공간</span><h2 style="margin-top:12px">첫 인연을 초대해보세요</h2><p class="why">친구가 가입 링크를 수락하면 이음에서 함께 이어갈 수 있어요.</p><div class="actions"><button class="btn" onclick="invites()">친구 초대하기</button><button class="btn soft" onclick="go('people')">인연 공간 만들기</button></div></div>`;let ids=recs();let id=ids[0],c=contact(id),u=user(id),reason=S.testDate.slice(5,7)==='03'?'대학교 입학 시즌이에요. 함께 새내기 시절을 보냈던 친구에게 연락해보면 어떨까요?':id==='u_mom'?`엄마에게 마지막으로 연락한 지 ${days(c.last,S.testDate)}일이 지났어요.`:`마지막 연락 후 ${days(c.last,S.testDate)}일이 지났어요. ${c.interest} 이야기를 꺼내보세요.`;return `<div class="grid"><section><div class="card hero"><div class="between"><div><span class="badge">오늘의 인연</span><h2 style="margin-top:10px">강아지가 조용히 물고 온 인연</h2><div class="tiny" style="margin-top:4px">까먹을까 봐, 살며시 물고 왔어요</div></div><span class="homepup">${ieumPupSvg(64)}</span></div><div class="recommend">${avatar(id)}<div><strong>${u.name}</strong><div class="tiny">${c.groupIds.map(x=>group(x)?.name).filter(Boolean).join(' · ')}</div></div></div><p class="why">${reason}</p><div class="smalltxt">마지막 연락 ${fmt(c.last)} · 함께한 추억 ${S.memories.filter(m=>m.user===id).length}개</div><div class="actions"><button class="btn" onclick="openChat('${id}')">메시지 보내기</button><button class="btn soft" onclick="call('${id}')">전화하기</button><button class="btn line small" onclick="contactDone('${id}')">연락 완료</button><button class="btn line small" onclick="log('${u.name} 추천을 나중으로 미룸');this.closest('.card').style.opacity='.5'">나중에</button></div></div></section><section><div class="card"><div class="between"><h2>나의 인연 공간</h2><button class="pill" onclick="go('people')">모두 보기</button></div><div class="spaces">${S.groups.slice(0,6).map(g=>`<div class="space" onclick="groupView('${g.id}')"><span class="emoji">${g.emoji}</span><strong>${g.name}</strong><div class="tiny">${g.members.length}명의 인연</div></div>`).join('')}</div></div></section></div>${ieumCheckinSection()}${ieumReminderSection()}<section class="section"><div class="between"><h2>인연들의 오늘</h2><button class="pill" onclick="go('moments')">일상 더 보기 →</button></div><div class="feed">${S.posts.slice(0,3).map(postCard).join('')}</div></section><div class="banner">🔒 게시물과 인연 기록은 선택한 사람에게만 보입니다. 샘플 데이터는 이 브라우저 안에 저장됩니다.</div>`}function toggleEditMode(){S.editMode=!S.editMode;document.body.classList.toggle('editing',S.editMode);let b=document.getElementById('editToggle');if(b){b.textContent=S.editMode?'✕ 편집 종료':'✎ 편집 모드';b.classList.toggle('active',S.editMode)}if(S.editMode)showEditPanel();else{document.getElementById('editroot').innerHTML='';document.querySelectorAll('.editmark').forEach(x=>x.classList.remove('editmark'))}}
+function acceptLinkInvite(id,name){if(!id||id===S.currentUser){closeModal();return}let me=user(S.currentUser),selfChanged=addFriendToState(S,id,name,'🧑🏻',S.testDate),otherChanged=mirrorMutualToOtherAccount(id,me,S.testDate);if(selfChanged){save();log(`${name} 초대 수락 · 상호 인연 추가`)}else if(otherChanged){log(`${name}님에게도 상호 인연 반영`)}try{ieumFsAcceptInvite(id,name)}catch(e){}closeModal();render()}function render(){document.getElementById('todayLabel').textContent=fmt(S.testDate)+' · '+new Date(S.testDate+'T12:00:00').toLocaleDateString('ko-KR',{weekday:'long'});let me=user(S.currentUser);document.getElementById('meLabel').textContent=me.name;let _qb=document.getElementById('ieumAuthQuickBtn');if(_qb){let _in=false;try{let _a=ieumAuthInit();if(_a&&_a.currentUser)_in=true}catch(e){}_qb.textContent=_in?'로그아웃':'로그인';}document.getElementById('sideName').textContent=me.name;document.getElementById('nav').innerHTML=NAV.map(([id,n,ic])=>`<button class="${S.tab===id?'active':''}" onclick="go('${id}')"><i>${ic}</i>${n}</button>`).join('');document.getElementById('bottomnav').innerHTML=NAV.map(([id,n,ic])=>`<button class="${S.tab===id?'active':''}" onclick="go('${id}')"><i>${ic}</i>${n}</button>`).join('');let titles={home:'오늘, 인연을 잇다',people:'나의 인연',moments:'우리의 일상',chat:'대화가 이어지는 곳',memories:'함께한 시간'};document.getElementById('title').textContent=titles[S.tab];let ieumDraft=document.getElementById('chatInput')?document.getElementById('chatInput').value:'';let v=document.getElementById('view');v.innerHTML=({home:home,people:people,moments:moments,chat:chat,memories:memories}[S.tab])();applyEditOverrides();if(S.tab==='chat'){let ieumCi=document.getElementById('chatInput');if(ieumCi&&ieumDraft)ieumCi.value=ieumDraft;setTimeout(fillMessages,0)}let et=document.getElementById('editToggle');if(et)et.classList.toggle('active',!!S.editMode);save()}function go(t){S.tab=t;render();if(t==='chat')setTimeout(fillMessages,0)}function recs(){let m=S.testDate.slice(5,7),d=S.testDate.slice(8,10);let special=m==='03'?['u_min']:m==='05'&&d==='08'?['u_mom']:m==='05'&&d==='15'?['u_teacher']:m==='12'?['u_hyun']:[];let due=S.contacts.filter(c=>days(c.last,S.testDate)>=c.cycle).map(c=>c.id);let ids=[...new Set([...special,...due])].filter(id=>S.contacts.some(c=>c.id===id));if(!ids.length&&S.contacts.length)ids=[S.contacts[0].id];return ids.slice(0,4)}function home(){if(!S.contacts.length)return `<div class="card hero"><span class="badge">나만의 인연 공간</span><h2 style="margin-top:12px">첫 인연을 초대해보세요</h2><p class="why">친구가 가입 링크를 수락하면 이음에서 함께 이어갈 수 있어요.</p><div class="actions"><button class="btn" onclick="invites()">친구 초대하기</button><button class="btn soft" onclick="go('people')">인연 공간 만들기</button></div></div>`;let ids=recs();let id=ids[0],c=contact(id),u=user(id),reason=S.testDate.slice(5,7)==='03'?'대학교 입학 시즌이에요. 함께 새내기 시절을 보냈던 친구에게 연락해보면 어떨까요?':id==='u_mom'?`엄마에게 마지막으로 연락한 지 ${days(c.last,S.testDate)}일이 지났어요.`:`마지막 연락 후 ${days(c.last,S.testDate)}일이 지났어요. ${c.interest} 이야기를 꺼내보세요.`;return `<div class="grid"><section><div class="card hero"><div class="between"><div><span class="badge">오늘의 인연</span><h2 style="margin-top:10px">강아지가 조용히 물고 온 인연</h2><div class="tiny" style="margin-top:4px">까먹을까 봐, 살며시 물고 왔어요</div></div><span class="homepup">${ieumPupSvg(64)}</span></div><div class="recommend">${avatar(id)}<div><strong>${u.name}</strong><div class="tiny">${c.groupIds.map(x=>group(x)?.name).filter(Boolean).join(' · ')}</div></div></div><p class="why">${reason}</p><div class="smalltxt">마지막 연락 ${fmt(c.last)} · 함께한 추억 ${S.memories.filter(m=>m.user===id).length}개</div><div class="actions"><button class="btn" onclick="openChat('${id}')">메시지 보내기</button><button class="btn soft" onclick="call('${id}')">전화하기</button><button class="btn line small" onclick="contactDone('${id}')">연락 완료</button><button class="btn line small" onclick="log('${u.name} 추천을 나중으로 미룸');this.closest('.card').style.opacity='.5'">나중에</button></div></div></section><section><div class="card"><div class="between"><h2>나의 인연 공간</h2><button class="pill" onclick="go('people')">모두 보기</button></div><div class="spaces">${S.groups.slice(0,6).map(g=>`<div class="space" onclick="groupView('${g.id}')"><span class="emoji">${g.emoji}</span><strong>${g.name}</strong><div class="tiny">${g.members.length}명의 인연</div></div>`).join('')}</div></div></section></div>${ieumReminderSection()}${ieumPuppyChatSection()}${ieumCheckinSection()}<section class="section"><div class="between"><h2>인연들의 오늘</h2><button class="pill" onclick="go('moments')">일상 더 보기 →</button></div><div class="feed">${S.posts.slice(0,3).map(postCard).join('')}</div></section><div class="banner">🔒 게시물과 인연 기록은 선택한 사람에게만 보입니다. 샘플 데이터는 이 브라우저 안에 저장됩니다.</div>`}function toggleEditMode(){S.editMode=!S.editMode;document.body.classList.toggle('editing',S.editMode);let b=document.getElementById('editToggle');if(b){b.textContent=S.editMode?'✕ 편집 종료':'✎ 편집 모드';b.classList.toggle('active',S.editMode)}if(S.editMode)showEditPanel();else{document.getElementById('editroot').innerHTML='';document.querySelectorAll('.editmark').forEach(x=>x.classList.remove('editmark'))}}
 function showEditPanel(){document.getElementById('editroot').innerHTML=`<div class="editpanel"><div class="between"><h2>화면 편집</h2><button class="close" onclick="toggleEditMode()">×</button></div><div class="smalltxt">현재 화면: ${({home:'오늘',people:'인연',moments:'일상',chat:'채팅',memories:'추억'})[S.tab]}</div><div class="editselected">${S.selectedEdit?`선택 요소: ${esc(S.selectedEdit.label)}`:'화면에서 수정할 카드, 버튼 또는 텍스트를 눌러 선택하세요.'}</div><textarea id="editCommand" placeholder="선택 요소 수정 명령\n예: 글자 크기 18px\n예: 배경색 #E7EEE6\n예: 문구: 오늘의 인연\n예: 숨기기"></textarea><div class="actions"><button class="btn soft small" onclick="runSelectedControl()" ${S.selectedEdit?'':'disabled'}>선택 요소 기능 실행</button></div><div class="actions"><button class="btn" onclick="applyEditCommand()" ${S.selectedEdit?'':'disabled'}>선택 요소에 적용</button><button class="btn line" onclick="resetSelectedEdit()" ${S.selectedEdit?'':'disabled'}>선택 요소 초기화</button></div><div class="actions"><button class="btn line small" onclick="selectParentCell()">상위 영역 선택</button><button class="btn line small" onclick="resetScreenEdits()">이 화면 편집 초기화</button></div><div class="edithelp">지원 명령: 문구: 내용 · 배경색 #HEX · 글자색 #HEX · 글자 크기 18px · 여백 16px · 모서리 18px · 숨기기 · 표시. 화면 내 요소 편집은 이 계정에 저장됩니다.</div></div>`}
 function editRoot(el){for(let id of ['view','modalroot','adminroot','authroot']){let root=document.getElementById(id);if(root&&(root===el||root.contains(el)))return '#'+id}let app=document.querySelector('.app');if(app&&(app===el||app.contains(el)))return '.app';return null}
 function editPath(el){let root=editRoot(el);if(!root)return null;let stop=root==='.app'?document.querySelector('.app'):document.getElementById(root.slice(1)),a=[],n=el;while(n&&n!==stop){let tag=n.tagName.toLowerCase(),idx=1,p=n;while((p=p.previousElementSibling))if(p.tagName===n.tagName)idx++;a.unshift(`${tag}:nth-of-type(${idx})`);n=n.parentElement}return root+(a.length?' > '+a.join(' > '):'')}
@@ -3872,6 +3933,8 @@ function ieumCheckinSave(){
     lifeStage: p.lifeStage || '', militaryRank: p.militaryRank || ''
   });
   card.rawText = p.note || '';
+  var __pchatOld = '';
+  try { if (IEUM_PCHAT_EDIT && IEUM_PCHAT_EDIT.id) { __pchatOld = IEUM_PCHAT_EDIT.id; IEUM_PCHAT_EDIT = null; S.memories = (S.memories || []).filter(function(m){ return !m || String(m.id) !== String(__pchatOld); }); try { ieumFsDeleteMemory(__pchatOld); } catch (e2) {} } } catch (e) {}
   S.memories = S.memories || [];
   S.memories.unshift(card);
   if (friendId) {
@@ -3892,6 +3955,7 @@ function ieumCheckinSave(){
   try { save(); } catch (e) {}
   try { log('강아지 산책 수다 저장 · ' + card.title); } catch (e) {}
   p.saved = card; p.turn = 5; p.reaction = '';
+  try { if (__pchatOld && IEUM_PCHAT) { if (IEUM_PCHAT.saved && String(IEUM_PCHAT.saved.id) === String(__pchatOld)) { IEUM_PCHAT.saved = card; IEUM_PCHAT.pending = { raw: card.rawText || '', date: card.date, friendId: (card.user && card.user !== S.currentUser && card['with'] !== 'self') ? card.user : '', friendName: card.friendName || '', location: card.location || '', place: card.place || '', placeHint: false, menu: card.menu || '', occasion: card.occasion || '', lifeStage: card.lifeStage || '', militaryRank: card.militaryRank || '' }; } (IEUM_PCHAT.messages || []).forEach(function(m){ if (m && m.type === 'remember' && m.data && String(m.data.id) === String(__pchatOld)) m.data = card; }); } } catch (e) {}
   ieumCheckinRenderModal();
   try { render(); } catch (e) {}
   try { ieumBoardToast('🐾 기억 카드를 저장했어요 · ' + card.title); } catch (e) {}
@@ -3900,6 +3964,822 @@ function ieumCheckinGoChat(id){
   IEUM_PCX = null;
   try { closeModal(); } catch (e) {}
   try { openChat(id); } catch (e) {}
+}
+
+/* ============================================================
+   IEUM 강아지 수다 카드 (홈 「강아지가 물고 온 주기 편지」 바로 아래 인라인 대화)
+   - 강아지가 먼저 말을 걸고(위치 → 최근 인연 → 시간·날짜·계절), 1탭 칩/한 줄 입력으로
+     2~3턴 안에 오늘의 기억을 캐내서 자동으로 기억한다(별도 저장 버튼 없음).
+   - "기억하는 중" 인라인 강아지 아이콘을 잠깐 보여준 뒤 저장 완료 배지 + 요약 칩으로 바뀐다.
+     잘못 알아들었을 때만 [고치기](3턴 모달) / [되돌리기](방금 저장한 기억 삭제).
+   - 위치: navigator.geolocation + 내장 오프라인 동네 허브 표(3km) → 없으면 Nominatim 1회(3초 제한).
+     저장은 동네 이름·구·시각만 저장하며 좌표 원본은 어디에도 저장·전송하지 않는다.
+     Firestore 보안 규칙 변경 없음(기존 ieum_memories/{uid}/items · ieum_settings/{uid}.contactPrefs 재사용).
+   ============================================================ */
+var IEUM_PCHAT = null;
+var IEUM_PCHAT_GEO_BUSY = false;
+var IEUM_PCHAT_REMEMBER_MS = 800;
+var IEUM_PCHAT_GEO_CACHE_MS = 10 * 60 * 1000;
+var IEUM_PCHAT_EDIT = null;
+var IEUM_GEO_HUBS = [
+  { key: 'jamsil', label: '잠실', district: '송파구', lat: 37.5133, lng: 127.1001, places: ['주은감자탕', '송리단길 카페', '방이동 고기집', '롯데월드몰'] },
+  { key: 'seokchon', label: '석촌', district: '송파구', lat: 37.5055, lng: 127.1070, places: ['석촌호수 카페', '석촌동 맛집'] },
+  { key: 'songpa', label: '송파', district: '송파구', lat: 37.5048, lng: 127.1159, places: ['석촌호수 카페', '가락시장 회집', '문정동 카페', '오금동 맛집'] },
+  { key: 'bangi', label: '방이', district: '송파구', lat: 37.5085, lng: 127.1260, places: ['방이동 고기집', '방이 맛집'] },
+  { key: 'gangnam', label: '강남', district: '강남구', lat: 37.4979, lng: 127.0276, places: ['강남역 카페', '가로수길', '신사동 맛집', '코엑스'] },
+  { key: 'yeoksam', label: '역삼', district: '강남구', lat: 37.5006, lng: 127.0364, places: ['역삼역 카페', '역삼 맛집'] },
+  { key: 'samseong', label: '삼성', district: '강남구', lat: 37.5088, lng: 127.0631, places: ['코엑스', '삼성동 맛집'] },
+  { key: 'seongsu', label: '성수', district: '성동구', lat: 37.5446, lng: 127.0559, places: ['성수동 카페', '서울숲'] },
+  { key: 'konkuk', label: '건대', district: '광진구', lat: 37.5407, lng: 127.0695, places: ['건대 먹자골목', '건대 카페'] },
+  { key: 'hongdae', label: '홍대', district: '마포구', lat: 37.5563, lng: 126.9236, places: ['연남동 카페', '합정 맛집', '홍대 걷고싶은거리'] },
+  { key: 'yeonnam', label: '연남', district: '마포구', lat: 37.5604, lng: 126.9250, places: ['연남동 카페', '연남 맛집'] },
+  { key: 'sinchon', label: '신촌', district: '서대문구', lat: 37.5551, lng: 126.9368, places: ['신촌 카페', '신촌 맛집'] },
+  { key: 'yeouido', label: '여의도', district: '영등포구', lat: 37.5219, lng: 126.9245, places: ['여의도 한강공원', '더현대 서울', '여의도 맛집'] },
+  { key: 'yeongdeungpo', label: '영등포', district: '영등포구', lat: 37.5158, lng: 126.9073, places: ['영등포 시장', '영등포 맛집'] },
+  { key: 'myeongdong', label: '명동', district: '중구', lat: 37.5636, lng: 126.9834, places: ['명동 교자', '명동 카페'] },
+  { key: 'euljiro', label: '을지로', district: '중구', lat: 37.5663, lng: 126.9917, places: ['을지로 노가리골목', '을지로 카페'] },
+  { key: 'jongno', label: '종로', district: '종로구', lat: 37.5704, lng: 126.9910, places: ['종로 카페', '종로 맛집'] },
+  { key: 'pangyo', label: '판교', district: '성남시 분당구', lat: 37.3947, lng: 127.1112, places: ['판교 카페거리', '판교 맛집'] },
+  { key: 'bundang', label: '분당', district: '성남시 분당구', lat: 37.3595, lng: 127.1052, places: ['정자동 카페', '분당 맛집'] },
+  { key: 'seomyeon', label: '서면', district: '부산 부산진구', lat: 35.1578, lng: 129.0594, places: ['서면 맛집', '서면 카페'] },
+  { key: 'haeundae', label: '해운대', district: '부산 해운대구', lat: 35.1587, lng: 129.1604, places: ['해운대', '광안리'] },
+  { key: 'jeju', label: '제주', district: '제주', lat: 33.4996, lng: 126.5312, places: ['애월 카페', '성산일출봉', '제주 맛집'] }
+];
+
+/* ---------- 위치: 오프라인 동네 허브 매칭(3km) · 역지오코딩(선택) ---------- */
+function ieumPuppyGeoMatch(lat, lng){
+  var la = Number(lat), ln = Number(lng);
+  if (!isFinite(la) || !isFinite(ln)) return null;
+  if (la < -90 || la > 90 || ln < -180 || ln > 180) return null;
+  var best = null, bestD = 1e9;
+  for (var i = 0; i < IEUM_GEO_HUBS.length; i++) {
+    var h = IEUM_GEO_HUBS[i];
+    var dy = (h.lat - la) * 111.0, dx = (h.lng - ln) * 88.3;
+    var d = Math.sqrt(dy * dy + dx * dx);
+    if (d < bestD) { bestD = d; best = h; }
+  }
+  if (best && bestD <= 3) return { label: best.label, district: best.district || '', key: best.key || best.label, distanceKm: Math.round(bestD * 100) / 100 };
+  return null;
+}
+function ieumPuppyGeoCoarseFromNominatim(d){
+  try {
+    var a = (d && d.address) || {};
+    var label = a.suburb || a.neighbourhood || a.quarter || a.borough || a.city_district || a.county || a.city || a.town || '';
+    var district = a.city_district || a.borough || a.city || a.town || a.county || '';
+    label = String(label || '').replace(/\s+/g, ' ').trim();
+    district = String(district || '').replace(/\s+/g, ' ').trim();
+    if (!label) return null;
+    if (label.length > 12) label = label.slice(0, 12);
+    if (district.length > 16) district = district.slice(0, 16);
+    return { label: label, district: district === label ? '' : district };
+  } catch (e) { return null; }
+}
+function ieumPuppyGeoReverse(lat, lng, cb){
+  var done = false;
+  function fin(v){ if (done) return; done = true; try { cb(v); } catch (e) {} }
+  try {
+    if (typeof fetch !== 'function') { fin(null); return; }
+    var ctrl = null; try { if (typeof AbortController === 'function') ctrl = new AbortController(); } catch (e) {}
+    var tm = setTimeout(function(){ try { if (ctrl) ctrl.abort(); } catch (e) {} fin(null); }, 3000);
+    fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&accept-language=ko&lat=' + encodeURIComponent(lat) + '&lon=' + encodeURIComponent(lng), { method: 'GET', headers: { 'Accept': 'application/json' }, signal: ctrl ? ctrl.signal : undefined })
+      .then(function(r){ return r && r.ok ? r.json() : null; })
+      .then(function(d){ try { if (typeof clearTimeout === 'function') clearTimeout(tm); } catch (e) {} fin(ieumPuppyGeoCoarseFromNominatim(d)); })
+      .catch(function(){ try { if (typeof clearTimeout === 'function') clearTimeout(tm); } catch (e) {} fin(null); });
+  } catch (e) { fin(null); }
+}
+function ieumPchatCtx(){
+  var st = ieumCheckinState();
+  var td = ieumCheckinToday();
+  var area = '', district = '', source = '', prevArea = '';
+  if (st.geoConsent && st.geoArea) {
+    area = String(st.geoArea); district = String(st.geoDistrict || ''); prevArea = String(st.geoPrevArea || ''); source = 'geo';
+  } else if (st.sim && st.sim.date === td && st.sim.area) {
+    area = String(st.sim.area); source = 'sim';
+  }
+  var hour = 12;
+  try { hour = new Date().getHours(); } catch (e) {}
+  return { area: area, district: district, prevArea: prevArea, source: source, date: td, hour: hour, consent: !!st.geoConsent, updatedAt: Number(st.geoUpdatedAt) || 0 };
+}
+function ieumPuppyGeoApply(m, src){
+  var st = ieumCheckinState();
+  var prev = st.geoArea ? String(st.geoArea) : '';
+  st.geoConsent = true;
+  st.geoDenied = false;
+  st.geoCheckedAt = Date.now();
+  if (m && m.label) {
+    if (prev && prev !== String(m.label)) st.geoPrevArea = prev;
+    st.geoArea = String(m.label);
+    st.geoDistrict = String(m.district || '');
+    st.geoUpdatedAt = st.geoCheckedAt;
+    st.geoSource = src || 'gps';
+  }
+  try { save(); } catch (e) {}
+  if (!IEUM_PCHAT || (IEUM_PCHAT.turns || 0) === 0) IEUM_PCHAT = null;
+  try { ieumPchatPaint(); } catch (e) {}
+}
+function ieumPuppyGeoFetch(interactive){
+  var st = ieumCheckinState();
+  if (!st.geoConsent) return;
+  if (IEUM_PCHAT_GEO_BUSY) return;
+  if (typeof navigator === 'undefined' || !navigator || !navigator.geolocation || typeof navigator.geolocation.getCurrentPosition !== 'function') {
+    st.geoCheckedAt = Date.now(); st.geoDenied = true;
+    try { save(); } catch (e) {}
+    if (interactive) {
+      try { ieumBoardToast('이 브라우저에서는 위치를 쓸 수 없어요'); } catch (e) {}
+      try { ieumPchatPaint(); } catch (e) {}
+    }
+    return;
+  }
+  IEUM_PCHAT_GEO_BUSY = true;
+  if (interactive) { try { ieumBoardToast('위치를 확인하고 있어요…'); } catch (e) {} }
+  var finished = false;
+  function done(){ IEUM_PCHAT_GEO_BUSY = false; }
+  try {
+    navigator.geolocation.getCurrentPosition(function(pos){
+      if (finished) return;
+      var c = (pos && pos.coords) || {};
+      var m = null;
+      try { m = ieumPuppyGeoMatch(c.latitude, c.longitude); } catch (e) {}
+      if (m) {
+        finished = true; done();
+        ieumPuppyGeoApply(m, 'gps');
+        if (interactive) { try { ieumBoardToast('📍 ' + m.label + ' 근처로 찾았어요 🐾'); } catch (e) {} }
+        return;
+      }
+      /* 3km 안에 아는 동네가 없을 때만 가볍게 1회 역지오코딩(3초 제한) */
+      ieumPuppyGeoReverse(c.latitude, c.longitude, function(d){
+        if (finished) return; finished = true; done();
+        if (d && d.label) { ieumPuppyGeoApply({ label: d.label, district: d.district || '' }, 'geo'); return; }
+        st.geoCheckedAt = Date.now(); try { save(); } catch (e) {}
+        if (!IEUM_PCHAT || (IEUM_PCHAT.turns || 0) === 0) IEUM_PCHAT = null;
+        try { ieumPchatPaint(); } catch (e) {}
+        if (interactive) { try { ieumBoardToast('위치는 찾았는데 동네 이름은 몰라요 · 강아지가 대화로 물어볼게요 🐾'); } catch (e) {} }
+      });
+    }, function(err){
+      if (finished) return; finished = true; done();
+      var code = err && err.code;
+      st.geoDenied = true; st.geoCheckedAt = Date.now();
+      try { save(); } catch (e) {}
+      if (!IEUM_PCHAT || (IEUM_PCHAT.turns || 0) === 0) IEUM_PCHAT = null;
+      try { ieumPchatPaint(); } catch (e) {}
+      if (interactive) {
+        var msg = code === 1 ? '위치 권한이 꺼져 있어요 · 강아지가 대화로 물어볼게요 🐾'
+                : code === 3 ? '위치 확인이 조금 늦어졌어요 · 다음에 다시 찾아볼게요'
+                : '위치를 확인하지 못했어요 · 강아지가 대화로 물어볼게요 🐾';
+        try { ieumBoardToast(msg); } catch (e) {}
+      }
+    }, { enableHighAccuracy: false, timeout: 6000, maximumAge: 300000 });
+  } catch (e) {
+    done(); st.geoDenied = true; st.geoCheckedAt = Date.now();
+    try { save(); } catch (e2) {}
+    if (interactive) { try { ieumBoardToast('위치를 확인하지 못했어요 · 강아지가 대화로 물어볼게요 🐾'); } catch (e3) {} }
+  }
+}
+function ieumPuppyGeoAuto(){
+  var st = ieumCheckinState();
+  if (!st.geoConsent) return;
+  if (IEUM_PCHAT_GEO_BUSY) return;
+  var last = Number(st.geoCheckedAt || st.geoUpdatedAt || 0);
+  if (last && (Date.now() - last) < IEUM_PCHAT_GEO_CACHE_MS) return;
+  try {
+    if (typeof navigator !== 'undefined' && navigator && navigator.permissions && typeof navigator.permissions.query === 'function') {
+      var pr = navigator.permissions.query({ name: 'geolocation' });
+      if (pr && typeof pr.then === 'function') {
+        pr.then(function(p){
+          if (!p || p.state === 'granted' || p.state === 'prompt') ieumPuppyGeoFetch(false);
+          else { st.geoCheckedAt = Date.now(); try { save(); } catch (e) {} }
+        }, function(){ ieumPuppyGeoFetch(false); });
+        return;
+      }
+      if (pr && pr.state === 'denied') { st.geoCheckedAt = Date.now(); try { save(); } catch (e) {} return; }
+    }
+  } catch (e) {}
+  ieumPuppyGeoFetch(false);
+}
+function ieumPuppyGeoEnable(){
+  var st = ieumCheckinState();
+  st.geoConsent = true; st.geoDenied = false; st.geoCheckedAt = 0;
+  try { save(); } catch (e) {}
+  try { log('강아지 위치 켜기 · 위치 정보 동의'); } catch (e) {}
+  if (!IEUM_PCHAT || (IEUM_PCHAT.turns || 0) === 0) IEUM_PCHAT = null;
+  try { ieumPchatPaint(); } catch (e) {}
+  ieumPuppyGeoFetch(true);
+}
+function ieumPuppyGeoRefresh(){
+  var st = ieumCheckinState();
+  st.geoConsent = true; st.geoCheckedAt = 0;
+  try { save(); } catch (e) {}
+  ieumPuppyGeoFetch(true);
+}
+function ieumPuppyGeoOff(){
+  var st = ieumCheckinState();
+  st.geoConsent = false; st.geoArea = ''; st.geoDistrict = ''; st.geoPrevArea = ''; st.geoUpdatedAt = 0; st.geoCheckedAt = 0; st.geoDenied = false;
+  try { save(); } catch (e) {}
+  try { log('강아지 위치 끄기 · 동네 정보 삭제'); } catch (e) {}
+  IEUM_PCHAT = null;
+  try { ieumPchatPaint(); } catch (e) {}
+  try { ieumBoardToast('위치 정보를 껐어요 · 저장된 동네 정보도 지웠어요'); } catch (e) {}
+}
+function ieumPuppyGeoMenu(){
+  var st = ieumCheckinState();
+  var ctx = ieumPchatCtx();
+  var info = '';
+  if (st.geoConsent && ctx.area) info = '지금 동네: <strong>' + esc(ctx.area) + (ctx.district ? '(' + esc(ctx.district) + ')' : '') + '</strong> · 동네 이름만 기억하고 정확한 좌표는 저장하지 않아요.';
+  else if (st.geoConsent) info = '위치를 찾는 중이에요. 동네를 아직 모르면 강아지가 대화로 물어볼게요 🐾';
+  else info = '위치가 꺼져 있어요. 켜면 지금 동네에 맞춰 강아지가 먼저 말을 걸어요.';
+  var h = '<div class="between"><h2 style="margin:0">📍 강아지 위치 정보</h2><button class="close" type="button" onclick="closeModal()">×</button></div>' +
+    '<div class="smalltxt" style="margin:6px 0 10px;line-height:1.55">' + info + '<br>브라우저가 위치 권한을 물어보면 한 번만 허용해 주세요. 정확한 좌표는 저장하지 않고 동네 이름만 기억해요.</div>' +
+    '<div class="actions">' +
+      '<button type="button" class="pcxBtn" onclick="closeModal();ieumPuppyGeoRefresh()">지금 위치 다시 확인</button>' +
+      '<button type="button" class="pcxBtn line" onclick="closeModal();ieumPuppyGeoOff()">위치 끄기</button>' +
+    '</div>';
+  try { openModal(h); } catch (e) {}
+}
+
+/* ---------- 강아지 먼저 말 걸기: 위치 → 최근 인연 → 시간·날짜·계절 ---------- */
+function ieumPchatSeasonText(m){
+  if (m === 12 || m === 1 || m === 2) return '멍! 날씨가 쌀쌀한데 오늘 누구랑 따뜻한 시간 보냈어요?';
+  if (m >= 3 && m <= 5) return '멍! 봄바람이 좋은 날이에요, 오늘 누구랑 어디 다녀오셨어요?';
+  if (m >= 6 && m <= 8) return '멍! 더운 날인데 오늘 누구랑 시원한 거 드셨어요?';
+  return '멍! 가을 분위기 좋은데 오늘 누구랑 어디 다녀오셨어요?';
+}
+function ieumPchatFriendContext(date){
+  try {
+    if (typeof S === 'undefined' || !S) return null;
+    var self = S.currentUser || '';
+    var ms = (S.memories || []).filter(function(m){ return m && m.checkin && m.kind !== 'quote' && m.user && m.user !== self && m.user !== 'self'; });
+    ms.sort(function(a, b){ return String(b.date || '').localeCompare(String(a.date || '')); });
+    if (ms.length) {
+      var m = ms[0];
+      var nm = m.friendName || '';
+      if (!nm && typeof user === 'function') { try { nm = user(m.user).name || ''; } catch (e) {} }
+      if (nm && nm !== '알 수 없음') {
+        return { id: m.user || '', name: nm, place: [m.location, m.place].filter(Boolean).join(' '), date: String(m.date || '') };
+      }
+    }
+    var cs = (S.contacts || []).filter(function(c){ return c && c.id && c.id !== self; });
+    cs = cs.slice().sort(function(a, b){ return String(b.last || '').localeCompare(String(a.last || '')); });
+    if (cs.length) {
+      var nm2 = ''; try { nm2 = user(cs[0].id).name || ''; } catch (e) {}
+      if (nm2 && nm2 !== '알 수 없음' && cs[0].last && date) {
+        var dd = ieumTopicDaysBetween(cs[0].last, date);
+        if (isNaN(dd) || dd <= 60) return { id: cs[0].id, name: nm2, place: '', date: String(cs[0].last) };
+      }
+    }
+  } catch (e) {}
+  return null;
+}
+function ieumPchatOpeners(over){
+  over = over || {};
+  var ctx = ieumPchatCtx();
+  var date = over.date || ctx.date;
+  var hour = (typeof over.hour === 'number') ? over.hour : ctx.hour;
+  var area = (over.area !== undefined) ? over.area : ctx.area;
+  var district = (over.district !== undefined) ? over.district : ctx.district;
+  var prevArea = (over.prevArea !== undefined) ? over.prevArea : ctx.prevArea;
+  var list = [];
+  if (area) {
+    var where = (area === '근처') ? '지금 계신 곳 근처' : (district ? (area + '(' + district + ')') : area);
+    var t;
+    if (prevArea && prevArea !== area) t = '멍! 오늘은 ' + where + ' 쪽이시네요! 지난번엔 ' + prevArea + '였는데, 여기선 누구랑 맛있는 거 드셨어요? 🐾';
+    else t = '멍! 지금 ' + where + ' 쪽이시네요! 아까 여기서 누구랑 맛있는 거 드셨어요? 🐾';
+    list.push({ key: 'location', kind: 'location', text: t, area: area });
+  }
+  var fc = ieumPchatFriendContext(date);
+  if (fc) {
+    var ft = fc.place ? ('멍! 지난번에 ' + fc.name + '님이랑 ' + fc.place + ' 갔다고 했잖아요, 요즘 또 누구 만나셨어요?')
+                      : ('멍! 지난번에 ' + fc.name + '님 이야기 했잖아요, 요즘 또 누구 만나셨어요?');
+    list.push({ key: 'friend', kind: 'friend', text: ft, friendName: fc.name });
+  }
+  var p = ieumTopicParts(date);
+  var dow = ieumCheckinWeekday(date);
+  if (p.m === 1 && p.d === 1) list.push({ key: 'newyear', kind: 'time', text: '멍! 새해 첫날이네요, 오늘 누구랑 보냈거나 기억해 두고 싶은 일 있어요?' });
+  if (hour >= 0 && hour < 6) list.push({ key: 'dawn', kind: 'time', text: '멍! 새벽인데 아직 깨어 있으시네요, 오늘 누구랑 보냈거나 기억해 두고 싶은 일 있어요?' });
+  else if (hour >= 21) list.push({ key: 'night', kind: 'time', text: '멍! 하루 마무리 시간이네요, 오늘 누구랑 보냈거나 기억해 두고 싶은 일 있어요?' });
+  else if ((hour >= 11 && hour <= 13) || (hour >= 17 && hour <= 20)) list.push({ key: 'mealtime', kind: 'time', text: '멍! 밥 맛있게 드셨어요? 누구랑 드셨는지 궁금해요 🐾' });
+  if (dow === 5 || dow === 6 || dow === 0) list.push({ key: 'weekend', kind: 'time', text: '멍! 주말엔 맛있는 거 먹으러 다녀오셨나요?' });
+  if (p.m) list.push({ key: 'season', kind: 'time', text: ieumPchatSeasonText(p.m) });
+  list.push({ key: 'generic', kind: 'time', text: '멍! 오늘 누구랑 좋은 시간 보내고 오셨나요? 한 줄이면 충분해요!' });
+  return list;
+}
+function ieumPchatOpenerChips(){
+  return [
+    { label: '친구 만났어요', act: 'intent', value: 'friend' },
+    { label: '맛있는 거 먹었어요', act: 'intent', value: 'meal' },
+    { label: '가족이랑 보냈어요', act: 'intent', value: 'family' },
+    { label: '집에서 푹 쉬었어요', act: 'intent', value: 'rest' },
+    { label: '기분 좋은 일 있었어요', act: 'intent', value: 'happy' }
+  ];
+}
+function ieumPchatAreaPlaces(label){
+  var i;
+  for (i = 0; i < IEUM_GEO_HUBS.length; i++) { if (IEUM_GEO_HUBS[i].label === label) return (IEUM_GEO_HUBS[i].places || []).slice(); }
+  var a = ieumCheckinAreaByLabel(label);
+  if (a) return a.places.slice();
+  return [];
+}
+function ieumPchatContactChips(){
+  var out = [];
+  try {
+    (S.contacts || []).slice(0, 4).forEach(function(c){
+      var u = user(c.id);
+      if (u && u.name && u.name !== '알 수 없음') out.push({ label: (u.emoji || '🙂') + ' ' + u.name, say: u.name, act: 'who', value: c.id, name: u.name });
+    });
+  } catch (e) {}
+  return out;
+}
+
+/* ---------- 대화 상태 ---------- */
+function ieumPchatReset(idx){
+  var ops = ieumPchatOpeners();
+  idx = Number(idx) || 0;
+  idx = ((idx % ops.length) + ops.length) % ops.length;
+  var op = ops[idx];
+  var ctx = ieumPchatCtx();
+  IEUM_PCHAT = {
+    openerIdx: idx, key: op.key, kind: op.kind, area: ctx.area, district: ctx.district,
+    messages: [{ from: 'pup', type: 'text', text: op.text }],
+    chips: ieumPchatOpenerChips(),
+    step: 'opener', turns: 0, intent: '', alone: false,
+    friendId: '', friendName: '', place: '', menuPhrase: '',
+    pending: null, saved: null, savedUndo: null, saveToken: 0, date: ieumCheckinToday()
+  };
+  return IEUM_PCHAT;
+}
+function ieumPchatGet(){ if (!IEUM_PCHAT) return ieumPchatReset(0); return IEUM_PCHAT; }
+function ieumPchatPupSay(p, text){ p.messages.push({ from: 'pup', type: 'text', text: text }); }
+function ieumPchatMenuChips(p){
+  var list = [
+    { label: '감자탕', say: '감자탕', act: 'menu', value: '감자탕 먹었어요' },
+    { label: '삼겹살', say: '삼겹살', act: 'menu', value: '삼겹살 먹었어요' },
+    { label: '파스타/양식', say: '파스타', act: 'menu', value: '파스타 먹었어요' },
+    { label: '초밥/회', say: '초밥', act: 'menu', value: '초밥 먹었어요' },
+    { label: '커피/디저트', say: '커피', act: 'menu', value: '카페에서 커피 마셨어요' },
+    { label: '술 한잔', say: '술 한잔', act: 'menu', value: '술 한잔 했어요' }
+  ];
+  var places = ieumPchatAreaPlaces(p.area || ieumPchatCtx().area).slice(0, 2);
+  places.forEach(function(pl){ list.push({ label: '📍 ' + pl, say: pl, act: 'place', value: pl }); });
+  return list;
+}
+function ieumPchatComposeChips(p){
+  var list = [
+    { label: '감자탕 먹었어요', say: '감자탕 먹었어요', act: 'compose', value: '감자탕 먹었어요' },
+    { label: '커피 마셨어요', say: '커피 마셨어요', act: 'compose', value: '카페에서 커피 마셨어요' },
+    { label: '삼겹살 먹었어요', say: '삼겹살 먹었어요', act: 'compose', value: '삼겹살 먹었어요' },
+    { label: '수다 떨었어요', say: '수다 떨었어요', act: 'compose', value: '같이 수다 떨었어요' },
+    { label: '산책했어요', say: '산책했어요', act: 'compose', value: '같이 산책했어요' }
+  ];
+  var places = ieumPchatAreaPlaces(p.area || ieumPchatCtx().area).slice(0, 2);
+  places.forEach(function(pl){ list.push({ label: '📍 ' + pl, say: pl, act: 'place', value: pl }); });
+  return list;
+}
+
+/* ---------- 자동 기억: 의미 있는 기억이면 저장 버튼 없이 바로 저장 ---------- */
+function ieumPchatMeaningful(d, fromChip){
+  if (!d) return false;
+  if (d.friendId || d.friendName || d.place || d.menu || d.occasion || d.lifeStage || d.location) return true;
+  if (fromChip) return true;
+  return String(d.raw || '').replace(/\s/g, '').length >= 8;
+}
+function ieumPchatStartRemember(p, pending, fromChip){
+  if (!ieumPchatMeaningful(pending, fromChip)) {
+    p.step = 'opener'; p.intent = ''; p.friendId = ''; p.friendName = ''; p.place = ''; p.menuPhrase = ''; p.alone = false;
+    p.chips = ieumPchatOpenerChips();
+    ieumPchatPupSay(p, '음, 조금만 더 알려줄래요? 누구랑 어디서 뭐 했는지가 궁금해요 🐾');
+    return 0;
+  }
+  p.pending = pending;
+  p.saveToken = (p.saveToken || 0) + 1;
+  var token = p.saveToken;
+  p.messages = (p.messages || []).filter(function(m){ return !(m && m.type === 'remember' && m.status === 'saving'); });
+  p.messages.push({ from: 'pup', type: 'remember', status: 'saving', token: token, text: '멍… 까먹지 않게 끄적끄적 기억하는 중!', data: pending });
+  p.step = 'saving'; p.chips = [];
+  setTimeout(function(){ ieumPchatCommitSave(token); }, IEUM_PCHAT_REMEMBER_MS);
+  return token;
+}
+function ieumPchatFinish(p, text){
+  text = String(text || '').trim();
+  var parsed = ieumCheckinParseText(text, p.date || ieumCheckinToday());
+  var pending = {
+    raw: text, date: parsed.date || ieumCheckinToday(),
+    friendId: parsed.friendId || '', friendName: parsed.friendName || '',
+    location: parsed.location || p.area || '', place: parsed.place || '', placeHint: !!parsed.placeHint,
+    menu: parsed.menu || '', occasion: parsed.occasion || '', lifeStage: parsed.lifeStage || '', militaryRank: parsed.militaryRank || ''
+  };
+  if (!pending.friendId && p.friendId) { pending.friendId = p.friendId; pending.friendName = pending.friendName || p.friendName || ''; }
+  if (!pending.friendName && p.friendName && p.friendName !== '친구') pending.friendName = p.friendName;
+  if (!pending.location && p.area) pending.location = p.area;
+  if (pending.location && !pending.place && pending.menu) { var hint = ieumCheckinPlaceHint(pending.location, pending.menu); if (hint) { pending.place = hint; pending.placeHint = true; } }
+  if (!pending.menu && pending.place) { var inf = ieumCheckinMenuFromPlace(pending.place); if (inf) pending.menu = inf; }
+  ieumPchatStartRemember(p, pending, true);
+  return pending;
+}
+function ieumPchatFreeText(p, raw){
+  raw = String(raw || '').trim();
+  var parsed = ieumCheckinParseText(raw, p.date || ieumCheckinToday());
+  var pending = {
+    raw: raw, date: parsed.date || ieumCheckinToday(),
+    friendId: parsed.friendId || '', friendName: parsed.friendName || '',
+    location: parsed.location || '', place: parsed.place || '', placeHint: !!parsed.placeHint,
+    menu: parsed.menu || '', occasion: parsed.occasion || '', lifeStage: parsed.lifeStage || '', militaryRank: parsed.militaryRank || ''
+  };
+  ieumPchatStartRemember(p, pending, false);
+}
+function ieumPchatSnapshot(){
+  var snap = { contactId: '', contact: null, contactCreated: false, puppy: null };
+  try {
+    var st0 = ieumCheckinState();
+    snap.puppy = { doneDate: st0.doneDate || '', lastDoneDate: st0.lastDoneDate || '', lastDoneTitle: st0.lastDoneTitle || '', lastDoneFriendId: st0.lastDoneFriendId || '' };
+  } catch (e) {}
+  return snap;
+}
+function ieumPchatCommitSave(token){
+  var p = (typeof IEUM_PCHAT !== 'undefined') ? IEUM_PCHAT : null;
+  if (!p) return false;
+  var msg = null;
+  (p.messages || []).forEach(function(m){ if (m && m.type === 'remember' && m.status === 'saving' && (!token || m.token === token)) msg = m; });
+  if (!msg) return false;
+  if (token && p.saveToken && token !== p.saveToken) return false;
+  var d = msg.data || p.pending; if (!d) return false;
+  var td = ieumCheckinToday();
+  var friendId = d.friendId || '';
+  var friendName = d.friendName || '';
+  var hadContact = false;
+  if (friendName) { try { hadContact = (S.contacts || []).some(function(c){ return ((user(c.id) || {}).name || '') === friendName; }); } catch (e) {} }
+  if (!friendId && friendName) {
+    try { var cc = ieumCheckinEnsureContact(friendName); if (cc) friendId = cc.id; } catch (e) {}
+  }
+  if (friendId) { try { friendName = user(friendId).name || friendName; } catch (e) {} }
+  var snap = ieumPchatSnapshot();
+  if (friendId) {
+    if (hadContact) {
+      try { var c0 = contact(friendId); if (c0) { snap.contactId = friendId; snap.contact = { last: c0.last, meet: c0.meet, lifeStage: c0.lifeStage || '', militaryRank: c0.militaryRank || '', lifeStageAt: c0.lifeStageAt || '' }; } } catch (e) {}
+    } else {
+      snap.contactCreated = true; snap.contactId = friendId;
+    }
+  }
+  var card = ieumCheckinMemoryCard({
+    date: d.date || td, friendId: friendId, friendName: friendName,
+    location: d.location || '', place: d.place || '', menu: d.menu || '', occasion: d.occasion || '',
+    lifeStage: d.lifeStage || '', militaryRank: d.militaryRank || ''
+  });
+  card.rawText = d.raw || '';
+  S.memories = S.memories || [];
+  S.memories.unshift(card);
+  if (friendId) {
+    try {
+      var c = contact(friendId);
+      if (c) {
+        c.last = td; c.meet = td;
+        if (d.lifeStage) { c.lifeStage = d.lifeStage; c.militaryRank = d.militaryRank || ''; c.lifeStageAt = td; }
+      }
+    } catch (e) {}
+  }
+  try { if (!S.settings) S.settings = {}; S.settings.contactPrefs = ieumContactPrefsPayload(); } catch (e) {}
+  try { save(); } catch (e) {}
+  try { ieumFsSaveMemory(card); } catch (e) {}
+  try { ieumPushContactPrefs(); } catch (e) {}
+  var st = ieumCheckinState();
+  st.doneDate = td; st.lastDoneDate = td; st.lastDoneTitle = card.title; st.lastDoneFriendId = friendId || '';
+  try { save(); } catch (e) {}
+  try { log('강아지 수다 자동 저장 · ' + card.title); } catch (e) {}
+  msg.status = 'saved'; msg.data = card; msg.text = '똑똑히 기억해 뒀어요!';
+  p.saved = card; p.savedUndo = snap; p.step = 'saved'; p.chips = [];
+  try { render(); } catch (e) { try { ieumPchatPaint(); } catch (e2) {} }
+  try { ieumBoardToast('🐾 똑똑히 기억해 뒀어요 · ' + card.title); } catch (e) {}
+  return true;
+}
+function ieumPchatUndo(){
+  var p = (typeof IEUM_PCHAT !== 'undefined') ? IEUM_PCHAT : null;
+  if (!p || !p.saved) return false;
+  var card = p.saved, snap = p.savedUndo || {};
+  var id = card.id;
+  try { S.memories = (S.memories || []).filter(function(m){ return !m || String(m.id) !== String(id); }); } catch (e) {}
+  try { if (typeof ieumFsDeleteMemory === 'function') ieumFsDeleteMemory(id); } catch (e) {}
+  try {
+    if (snap.contactCreated && snap.contactId) {
+      S.contacts = (S.contacts || []).filter(function(c){ return c.id !== snap.contactId; });
+      S.users = (S.users || []).filter(function(u){ return !(u && u.id === snap.contactId && u.role === '새 인연'); });
+      (S.groups || []).forEach(function(g){ if (g && Array.isArray(g.members)) g.members = g.members.filter(function(x){ return x !== snap.contactId; }); });
+    } else if (snap.contact && snap.contactId) {
+      var c = contact(snap.contactId);
+      if (c) { c.last = snap.contact.last; c.meet = snap.contact.meet; c.lifeStage = snap.contact.lifeStage || ''; c.militaryRank = snap.contact.militaryRank || ''; c.lifeStageAt = snap.contact.lifeStageAt || ''; }
+    }
+  } catch (e) {}
+  try {
+    var st = ieumCheckinState();
+    var sp = snap.puppy || {};
+    st.doneDate = sp.doneDate || ''; st.lastDoneDate = sp.lastDoneDate || ''; st.lastDoneTitle = sp.lastDoneTitle || ''; st.lastDoneFriendId = sp.lastDoneFriendId || '';
+  } catch (e) {}
+  try { if (!S.settings) S.settings = {}; S.settings.contactPrefs = ieumContactPrefsPayload(); } catch (e) {}
+  try { save(); } catch (e) {}
+  try { ieumPushContactPrefs(); } catch (e) {}
+  try { log('강아지 수다 자동 저장 되돌리기 · ' + (card.title || '')); } catch (e) {}
+  (p.messages || []).forEach(function(m){ if (m && m.type === 'remember' && m.status === 'saved' && m.data && String(m.data.id) === String(id)) m.status = 'undone'; });
+  p.saved = null; p.savedUndo = null; p.pending = null; p.step = 'opener';
+  p.intent = ''; p.friendId = ''; p.friendName = ''; p.place = ''; p.menuPhrase = ''; p.alone = false;
+  var ops = ieumPchatOpeners(); var op = ops[p.openerIdx] || ops[ops.length - 1] || { key: 'generic' };
+  p.chips = ieumPchatOpenerChips();
+  ieumPchatPupSay(p, '괜찮아요, 방금 기억 되돌렸어요! 다시 한 번 들려줄래요? 🐾');
+  try { render(); } catch (e) { try { ieumPchatPaint(); } catch (e2) {} }
+  try { ieumBoardToast('↩️ 방금 저장한 기억을 되돌렸어요'); } catch (e) {}
+  return true;
+}
+function ieumPchatEditPreview(){
+  var p = (typeof IEUM_PCHAT !== 'undefined') ? IEUM_PCHAT : null;
+  if (!p) return;
+  var c = p.saved; var d = p.pending || {};
+  if (!c) return;
+  try { ieumCheckinOpen({ area: c.location || d.location || ieumPchatCtx().area || '' }); } catch (e) { return; }
+  var q = IEUM_PCX; if (!q) return;
+  q.source = 'text'; q.note = c.rawText || d.raw || '';
+  q.date = c.date || q.date;
+  var fid = (c.user && c.user !== S.currentUser && c['with'] !== 'self') ? c.user : '';
+  q.friendId = fid;
+  q.friendName = c.friendName || '';
+  if (!q.friendName && fid) { try { q.friendName = user(fid).name || ''; } catch (e) {} }
+  q.newFriend = !!(q.friendName && !q.friendId);
+  q.occasion = c.occasion || '';
+  q.area = c.location || q.area || '';
+  q.place = c.place || ''; q.menu = c.menu || '';
+  q.lifeStage = c.lifeStage || ''; q.militaryRank = c.militaryRank || '';
+  q.turn = 4; q.echo = []; q.reaction = '';
+  if (q.note) q.echo.push('“' + q.note + '”');
+  q.line = '이렇게 기억했어요! 틀린 부분이 있으면 고쳐서 저장해 주세요 🐾';
+  IEUM_PCHAT_EDIT = { id: c.id };
+  try { ieumCheckinRenderModal(); } catch (e) {}
+}
+
+/* ---------- 입력 핸들러 ---------- */
+function ieumPchatChip(i){
+  var p = ieumPchatGet();
+  var c = (p.chips || [])[i];
+  if (!c) return;
+  p.turns += 1;
+  p.messages.push({ from: 'me', type: 'text', text: String(c.say || c.label || '') });
+  p.chips = [];
+  ieumPchatAct(p, c);
+  ieumPchatPaint();
+}
+function ieumPchatSend(){
+  var p = ieumPchatGet();
+  var el = document.getElementById('ieumPuppyChatInput');
+  var raw = String((el && el.value) || '').trim();
+  if (!raw) { try { ieumBoardToast('한 줄로 적어 주세요 · 예) 잠실서 휴가 나온 민수랑 감자탕 먹었어'); } catch (e) {} return; }
+  if (el) el.value = '';
+  p.turns += 1;
+  p.messages.push({ from: 'me', type: 'text', text: raw });
+  p.chips = [];
+  ieumPchatFreeText(p, raw);
+  ieumPchatPaint();
+}
+function ieumPchatAct(p, chip){
+  var act = chip.act || '';
+  if (act === 'intent') {
+    p.intent = chip.value || ''; p.friendId = ''; p.friendName = ''; p.place = ''; p.menuPhrase = ''; p.alone = false;
+    if (p.intent === 'friend') {
+      p.step = 'who';
+      ieumPchatPupSay(p, '멍멍! 누구 만났어요? 궁금해요 🐾');
+      p.chips = ieumPchatContactChips();
+      p.chips.push({ label: '그냥 친구', say: '친구', act: 'who', value: '', name: '친구' });
+    } else if (p.intent === 'meal') {
+      p.step = 'menu';
+      ieumPchatPupSay(p, '오, 뭐 드셨어요? 어디서요? 🐾');
+      p.chips = ieumPchatMenuChips(p);
+    } else if (p.intent === 'family') {
+      p.step = 'compose';
+      ieumPchatPupSay(p, '가족이랑이요! 뭐 하면서 보냈어요?');
+      p.chips = [
+        { label: '엄마랑 밥 먹었어요', say: '엄마랑 밥 먹었어요', act: 'compose', value: '엄마랑 밥 먹었어요' },
+        { label: '엄마랑 수다 떨었어요', say: '엄마랑 수다 떨었어요', act: 'compose', value: '엄마랑 수다 떨었어요' },
+        { label: '엄마랑 카페 갔어요', say: '엄마랑 카페 갔어요', act: 'compose', value: '엄마랑 카페 갔어요' },
+        { label: '엄마랑 고기 먹었어요', say: '엄마랑 고기 먹었어요', act: 'compose', value: '엄마랑 고기 먹었어요' }
+      ];
+    } else if (p.intent === 'rest') {
+      p.step = 'compose';
+      ieumPchatPupSay(p, '집에서요? 뭐 하면서 쉬었어요? 🐾');
+      p.chips = [
+        { label: '영화 봤어요', say: '영화 봤어요', act: 'compose', value: '오늘 집에서 영화 봤어요' },
+        { label: '푹 쉬었어요', say: '푹 쉬었어요', act: 'compose', value: '오늘 집에서 푹 쉬었어요' },
+        { label: '게임했어요', say: '게임했어요', act: 'compose', value: '오늘 집에서 게임했어요' },
+        { label: '카페 갔어요', say: '카페 갔어요', act: 'compose', value: '오늘 카페 갔어요' }
+      ];
+    } else if (p.intent === 'happy') {
+      p.step = 'compose';
+      ieumPchatPupSay(p, '우와, 무슨 일이었어요? 🐾');
+      p.chips = [
+        { label: '맛있는 거 먹었어요', say: '맛있는 거 먹었어요', act: 'happymenu', value: '' },
+        { label: '칭찬받았어요', say: '칭찬받았어요', act: 'compose', value: '오늘 칭찬받아서 기분이 좋았어요' },
+        { label: '오랜만에 약속 있었어요', say: '오랜만에 약속 있었어요', act: 'compose', value: '오늘 오랜만에 약속 있었어요' }
+      ];
+    }
+    return;
+  }
+  if (act === 'who') {
+    p.friendId = chip.value || '';
+    p.friendName = chip.name || '';
+    if (p.friendId && !p.friendName) { try { p.friendName = user(p.friendId).name || ''; } catch (e) {} }
+    p.alone = (!p.friendId && !p.friendName);
+    if (p.intent === 'meal') {
+      var body = p.menuPhrase || '맛있는 거 먹었어요';
+      if (p.place && body.indexOf(p.place) === -1) body = p.place + '에서 ' + body;
+      var pre = p.area ? p.area + '서 ' : '';
+      if (p.friendName === '친구') pre += '친구랑 ';
+      else if (p.friendName) pre += p.friendName + '랑 ';
+      else if (p.alone) pre += '혼자 ';
+      ieumPchatFinish(p, (pre + body).trim());
+      return;
+    }
+    p.step = 'compose';
+    var loc = p.area || ieumPchatCtx().area;
+    ieumPchatPupSay(p, (p.friendName || '친구') + '님이요!' + (loc ? ' ' + loc + ' 근처였는데' : '') + ' 어디서 뭐 하고 노셨어요?');
+    p.chips = ieumPchatComposeChips(p);
+    return;
+  }
+  if (act === 'happymenu') {
+    p.step = 'menu'; p.intent = 'happy';
+    ieumPchatPupSay(p, '오, 뭐 드셨어요? 🐾');
+    p.chips = ieumPchatMenuChips(p);
+    return;
+  }
+  if (act === 'menu') {
+    p.menuPhrase = chip.value || '';
+    if (p.intent === 'meal') {
+      p.step = 'who';
+      ieumPchatPupSay(p, '냠냠! 누구랑 드셨어요? 🐾');
+      p.chips = ieumPchatContactChips();
+      p.chips.push({ label: '🙂 혼자', say: '혼자', act: 'who', value: '', name: '' });
+    } else {
+      var pre2 = (p.area ? p.area + '서 ' : '');
+      ieumPchatFinish(p, pre2 + p.menuPhrase);
+    }
+    return;
+  }
+  if (act === 'place') {
+    p.place = chip.value || '';
+    var inferred = ieumCheckinMenuFromPlace(p.place);
+    if (inferred) p.menuPhrase = (inferred === '커피/디저트') ? '카페에서 커피 마셨어요' : (inferred + ' 먹었어요');
+    if (p.intent === 'meal') {
+      p.step = 'who';
+      ieumPchatPupSay(p, p.place + '! 좋은 곳이네요 🐾 누구랑 드셨어요?');
+      p.chips = ieumPchatContactChips();
+      p.chips.push({ label: '🙂 혼자', say: '혼자', act: 'who', value: '', name: '' });
+      return;
+    }
+    var body2 = p.menuPhrase ? (p.place + '에서 ' + p.menuPhrase) : (p.place + '에서 좋은 시간 보냈어요');
+    var pre3 = p.area ? p.area + '서 ' : '';
+    if (p.intent === 'friend' && p.friendName && p.friendName !== '친구') pre3 += p.friendName + '랑 ';
+    else if (p.intent === 'friend' && p.friendName === '친구') pre3 += '친구랑 ';
+    ieumPchatFinish(p, pre3 + body2);
+    return;
+  }
+  if (act === 'compose') {
+    var val = chip.value || chip.label || '';
+    var text = val;
+    if (p.intent === 'friend') {
+      var pre4 = p.area ? p.area + '서 ' : '';
+      if (p.friendName && p.friendName !== '친구') pre4 += p.friendName + '랑 ';
+      else if (p.friendName === '친구') pre4 += '친구랑 ';
+      text = pre4 + val;
+    } else if (p.intent === 'family') {
+      text = (p.area ? p.area + '서 ' : '') + val;
+    }
+    ieumPchatFinish(p, text);
+    return;
+  }
+}
+
+/* ---------- 렌더 ---------- */
+function ieumPchatRememberSvg(){
+  return '<svg class="pchatRemSvg" viewBox="0 0 88 60" width="64" height="44" role="img" aria-label="기억하려고 끄적이는 강아지">' +
+    '<g class="pchatRemPup">' +
+      '<ellipse cx="34" cy="28" rx="20" ry="17" fill="#d3a273"/>' +
+      '<ellipse cx="20" cy="18" rx="7" ry="11" fill="#8a5a3b" transform="rotate(-22 20 18)"/>' +
+      '<ellipse cx="48" cy="18" rx="7" ry="11" fill="#8a5a3b" transform="rotate(22 48 18)"/>' +
+      '<ellipse cx="34" cy="31" rx="13" ry="10" fill="#fff8ec"/>' +
+      '<circle cx="27" cy="27" r="2.2" fill="#3b2b20"/><circle cx="41" cy="27" r="2.2" fill="#3b2b20"/>' +
+      '<ellipse cx="34" cy="32" rx="2.6" ry="2" fill="#3b2b20"/>' +
+      '<path d="M30 36 Q34 39 38 36" fill="none" stroke="#3b2b20" stroke-width="1.6" stroke-linecap="round"/>' +
+    '</g>' +
+    '<g class="pchatRemNote">' +
+      '<rect x="52" y="26" width="26" height="26" rx="4" fill="#fffdf8" stroke="#d8bf98" stroke-width="2"/>' +
+      '<path d="M56 34 H74 M56 39 H72 M56 44 H68" stroke="#e2cfa9" stroke-width="1.8" stroke-linecap="round"/>' +
+      '<path d="M62 20 L68 30" stroke="#8a5a3b" stroke-width="2.4" stroke-linecap="round"/>' +
+    '</g>' +
+    '<g class="pchatRemDots"><circle cx="6" cy="14" r="2" fill="#d8bf98"/><circle cx="74" cy="10" r="2.2" fill="#d8bf98"/><circle cx="82" cy="20" r="1.6" fill="#d8bf98"/></g>' +
+  '</svg>';
+}
+function ieumPchatSummaryHtml(card){
+  card = card || {};
+  var items = [
+    ['언제', String(card.date || '').replace(/-/g, '.') || '—'],
+    ['누구', card.friendName || '나 혼자'],
+    ['어디', [card.location, card.place].filter(Boolean).join(' ') || '—'],
+    ['메뉴', card.menu || '—'],
+    ['상황', card.occasion || '—'],
+    ['상태', card.lifeStage ? (card.lifeStage + (card.militaryRank ? ' ' + card.militaryRank : '')) : '—']
+  ];
+  return '<div class="pchatSummary" id="ieumPuppySummary">' + items.map(function(it){
+    return '<span class="pchatSumItem"><span class="pchatSumK">' + it[0] + '</span><span class="pchatSumV">' + esc(it[1]) + '</span></span>';
+  }).join('') + '</div>';
+}
+function ieumPchatRememberHtml(m){
+  if (m.status === 'saved') {
+    var c = m.data || {};
+    return '<div class="pchatRemember saved" id="ieumPuppyRemember" data-state="saved">' +
+      '<div class="pchatSavedHead"><span class="pchatSavedCheck">✅</span><strong>똑똑히 기억해 뒀어요!</strong></div>' +
+      ieumPchatSummaryHtml(c) +
+      '<div class="pchatSavedSub">' + esc(c.title || '') + ' · 나중에 딱 맞는 날에 편지로 물어 올게요 💌</div>' +
+      '<div class="pchatPvActions">' +
+        '<button type="button" class="pchatMiniBtn" onclick="ieumPchatEditPreview()">고치기</button>' +
+        '<button type="button" class="pchatMiniBtn ghost" onclick="ieumPchatUndo()">되돌리기</button>' +
+      '</div></div>';
+  }
+  if (m.status === 'undone') {
+    return '<div class="pchatRemember undone" id="ieumPuppyRemember" data-state="undone">↩️ 방금 기억 되돌렸어요 · 다시 들려줄래요? 🐾</div>';
+  }
+  return '<div class="pchatRemember saving" id="ieumPuppyRemember" data-state="saving">' +
+    '<span class="pchatRemIcon">' + ieumPchatRememberSvg() + '</span>' +
+    '<div class="pchatRemBody"><strong>멍… 까먹지 않게 끄적끄적 기억하는 중!</strong>' +
+    '<div class="pchatRemSub">강아지가 방금 들은 이야기를 기억장에 적고 있어요<span class="pchatDots"><i></i><i></i><i></i></span></div></div></div>';
+}
+function ieumPchatGeoBtnHtml(){
+  var ctx = ieumPchatCtx();
+  var st = ieumCheckinState();
+  var label = '📍 위치 켜기', cls = 'pchatGeoBtn';
+  if (ctx.consent) {
+    if (ctx.area) label = '📍 ' + ctx.area + ' · 켜짐';
+    else if (st.geoDenied) label = '📍 위치 꺼짐';
+    else label = '📍 위치 확인 중…';
+    cls += ' on';
+  }
+  var fn = ctx.consent ? 'ieumPchatGeoMenu()' : 'ieumPuppyGeoEnable()';
+  return '<button type="button" id="ieumPuppyGeoChip" class="' + cls + '" onclick="' + fn + '">' + esc(label) + '</button>';
+}
+function ieumPchatBoxHtml(){
+  var p = ieumPchatGet();
+  var h = '';
+  h += '<div class="pchatHead">' +
+       '<span class="pchatPup">' + ieumPupSvg(72) + '</span>' +
+       '<div class="pchatHeadTxt">' +
+         '<span class="pchatKicker">🐾 강아지 수다 · 먼저 말 걸어요</span>' +
+         '<div class="pchatTitle">오늘 기억해 둘 일, 강아지한테 살짝 들려줄래요?</div>' +
+       '</div>' + ieumPchatGeoBtnHtml() + '</div>';
+  h += '<div class="pchatThread" id="ieumPuppyChatThread">';
+  (p.messages || []).forEach(function(m){
+    if (m.from === 'me') {
+      h += '<div class="pchatBub me"><div class="pchatBubble">' + esc(m.text) + '</div></div>';
+      return;
+    }
+    if (m.type === 'remember') {
+      h += '<div class="pchatBub pup"><span class="pchatMiniPup">' + ieumPupSvg(34) + '</span><div class="pchatBubble pchatRemBubble">' + ieumPchatRememberHtml(m) + '</div></div>';
+      return;
+    }
+    h += '<div class="pchatBub pup"><span class="pchatMiniPup">' + ieumPupSvg(34) + '</span><div class="pchatBubble">' + esc(m.text) + '</div></div>';
+  });
+  h += '</div>';
+  if (p.chips && p.chips.length) {
+    h += '<div class="pchatChips">' + p.chips.map(function(c, i){
+      return '<button type="button" class="pchatChip" onclick="ieumPchatChip(' + i + ')">' + esc(c.label) + '</button>';
+    }).join('') + '</div>';
+  }
+  h += '<div class="pchatInputRow">' +
+       '<input class="input" id="ieumPuppyChatInput" placeholder="한 줄로 말해도 돼요 · 예) 잠실서 휴가 나온 민수랑 감자탕 먹었어" onkeydown="if(event.key===\'Enter\')ieumPchatSend()">' +
+       '<button type="button" class="pcxBtn" onclick="ieumPchatSend()">보내기</button></div>';
+  h += '<div class="pchatFoot">' +
+       '<button type="button" class="pcxBtn soft tiny" onclick="ieumPchatOpenDetail()">자세히(3턴)</button>' +
+       '<button type="button" class="pcxBtn line tiny" onclick="ieumPchatNextQuestion()">다른 질문</button>' +
+       '<span class="tiny pchatPrivacy">위치는 동네 이름만 기억해요 · 언제든 끌 수 있어요</span>' +
+       '</div>';
+  return h;
+}
+function ieumPchatPaint(){
+  var v = null, box = null;
+  try { v = document.getElementById('view'); box = document.getElementById('ieumPuppyChatBox'); } catch (e) {}
+  if (box && v && v.innerHTML && v.innerHTML.indexOf('id="ieumPuppyChatBox"') !== -1) {
+    box.innerHTML = ieumPchatBoxHtml();
+    try { applyEditOverrides(); } catch (e) {}
+  } else {
+    try { render(); } catch (e) {}
+  }
+}
+function ieumPuppyChatSection(){
+  try { ieumPuppyGeoAuto(); } catch (e) {}
+  return '<section class="section pchatSec" id="ieumPuppyChatSec">' +
+    '<div class="pchatCard" id="ieumPuppyChatBox">' + ieumPchatBoxHtml() + '</div></section>';
+}
+function ieumPchatNextQuestion(){
+  var p = ieumPchatGet();
+  ieumPchatReset((p.openerIdx || 0) + 1);
+  ieumPchatPaint();
+}
+function ieumPchatRestart(){
+  ieumPchatReset(0);
+  ieumPchatPaint();
+}
+function ieumPchatOpenDetail(){
+  var ctx = ieumPchatCtx();
+  try { ieumCheckinOpen({ area: ctx.area || '' }); } catch (e) {}
 }
 
 init();fillMessages();ieumKakaoHandleRedirect();
