@@ -110,6 +110,7 @@
 
 </style></head><body><div class="app"><aside class="side"><div class="brand">이음 <span style="font-size:13px;letter-spacing:1px">IEUM</span></div><div class="tag">AI가 기억하고, 사람이 이어가는 인연.</div><nav class="nav" id="nav"></nav><div class="sidebottom"><button class="pill" style="width:100%" onclick="openAdmin()">⚙ 테스트 패널</button><div class="profilemini"><div class="avatar">🙂</div><div><strong id="sideName">이윤석</strong><div class="tiny">내 인연 공간</div></div></div></div></aside><main class="content"><header class="top"><div><div class="date" id="todayLabel"></div><h1 id="title">오늘, 인연을 잇다</h1></div><div class="actions"><button class="pill" id="editToggle" onclick="toggleEditMode()">✎ 편집 모드</button><button class="pill" onclick="profile()">🙂 <span id="meLabel">이윤석</span></button></div></header><div id="view"></div></main></div><div class="bottomnav" id="bottomnav"></div><div id="modalroot"></div><div id="adminroot"></div><div id="authroot"></div><div id="editroot"></div><script src="https://t1.kakaocdn.net/kakao_js_sdk/2.7.2/kakao.min.js" crossorigin="anonymous"></script><script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script>
 /* ============================================================
@@ -696,18 +697,197 @@ window.IEUM_INTEGRATIONS = {
   }
 };
 const NAV=[['home','오늘','⌂'],['people','인연','♡'],['moments','일상','▧'],['chat','채팅','◌'],['memories','추억','◷']];const avatars=['👩🏻','👨🏻','🧑🏻‍🎓','🧑🏻‍🦱','👩🏻‍💻','👨🏻‍🏫','🙂','🧑🏻'];const now=new Date();const offset=(d,n)=>{let x=new Date(d);x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)};const seed={};Object.assign(seed,{version:'0.2.1',currentUser:'',editOverrides:[],testDate:now.toISOString().slice(0,10),tab:'home',settings:{simple:false,ai:true,aiConsent:true,frequency:3},users:[],groups:[],contacts:[],posts:[],memories:[],messages:[],invitations:[],logs:[],subscription:{plan:'trial',start:now.toISOString().slice(0,10),end:offset(now,90),partner:'',status:'체험 대기'}});
-let S=load();function load(){try{let x=JSON.parse(localStorage.getItem('ieum-v010'));if(x&&x.version==='0.2.1')return x}catch{}return structuredClone(seed)}function blankState(){return structuredClone(seed)}function loadForAccount(id){try{let x=JSON.parse(localStorage.getItem('inyeon-data-'+id)||'null');if(x&&x.version==='0.2.1'){x.currentUser=id;return x}}catch{}let x=blankState();x.currentUser=id;return x}function save(){localStorage.setItem('inyeon-data-'+(S.currentUser||'unauthenticated'),JSON.stringify(S))}function log(x){S.logs.unshift(`[${S.testDate}] ${x}`);S.logs=S.logs.slice(0,40);save()}const user=id=>S.users.find(x=>x.id===id)||{id,name:'알 수 없음',emoji:'👤'};const contact=id=>S.contacts.find(x=>x.id===id);const group=id=>S.groups.find(x=>x.id===id);const fmt=d=>new Date(d+'T12:00:00').toLocaleDateString('ko-KR',{month:'long',day:'numeric'});const days=(a,b)=>Math.floor((new Date(b)-new Date(a))/86400000);function avatar(id){let u=user(id);return `<div class="avatar">${u.emoji}</div>`}function accounts(){try{return JSON.parse(localStorage.getItem('inyeon-auth-v1')||'[]')}catch{return []}}
-function saveAccounts(a){localStorage.setItem('inyeon-auth-v1',JSON.stringify(a))}
-function init(){let a=accounts(),sid=localStorage.getItem('inyeon-session-v1');if(sid&&a.some(x=>x.id===sid)){S=loadForAccount(sid);ensureAccountUser(sid);syncMutualContactsForCurrent();try{ieumFsOnAuth()}catch(e){}render()}else renderAuth('welcome');if(new URLSearchParams(location.search).has('invite')){window.pendingInvite=new URLSearchParams(location.search).get('invite');if(sid)setTimeout(handlePendingInvite,250)}}
-function renderAuth(mode='welcome',msg=''){closeAdmin();document.getElementById('authroot').innerHTML=`<div class="modalback" style="z-index:10"><div class="modal" style="max-width:440px"><div class="brand" style="margin:0">이음 <small>IEUM</small></div><button class="pill" style="float:right" onclick="toggleEditMode()">✎ 편집 모드</button><div class="tag" style="margin:4px 0 22px">AI가 기억하고, 사람이 이어가는 인연.</div>${mode==='welcome'?`<h2>인연은 혼자 시작하는 것이 아니니까.</h2><p class="smalltxt">계정을 만들고 소중한 사람을 초대해 함께 시작해보세요.</p><div class="actions"><button class="btn" onclick="renderAuth('signup')">회원가입</button><button class="btn soft" onclick="renderAuth('login')">로그인</button></div><button class="pill" style="margin-top:12px" onclick="kakaoAuthInfo()">🟡 카카오로 계속하기</button>`:`<button class="close" onclick="renderAuth('welcome')">×</button><h2>${mode==='signup'?'새 계정 만들기':'다시 만나 반가워요'}</h2>${msg?`<div class="banner">${msg}</div>`:''}<form onsubmit="${mode==='signup'?'signup(event)':'loginAccount(event)'}"><label>아이디<input class="input" name="username" autocomplete="username" required minlength="3" placeholder="3자 이상"></label><label>비밀번호<input class="input" name="password" type="password" autocomplete="${mode==='signup'?'new-password':'current-password'}" required minlength="6" placeholder="6자 이상"></label>${mode==='signup'?`<label>이름<input class="input" name="displayName" required placeholder="친구에게 보일 이름"></label><label>초대 코드 <span class="tiny">(선택)</span><input class="input" name="inviteCode" value="${window.pendingInvite?esc(window.pendingInvite):''}" placeholder="IEUM-... 코드를 입력하면 친구가 추가돼요"></label><div class="smalltxt">시제품 계정은 현재 브라우저에만 저장됩니다.</div>`:''}<button class="btn" style="width:100%;margin-top:15px">${mode==='signup'?'가입하고 시작':'로그인'}</button></form><div class="actions"><button class="pill" onclick="renderAuth('${mode==='signup'?'login':'signup'}')">${mode==='signup'?'이미 계정이 있어요':'처음 오셨나요? 회원가입'}</button><button class="pill" onclick="kakaoAuthInfo()">🟡 카카오 계정 연동</button></div>`}<div class="smalltxt" style="margin-top:18px">이메일 초대 및 친구 연결은 가입 후 설정할 수 있어요.</div></div></div>`;applyEditOverrides()}
-function ensureAccountUser(id){let a=accounts().find(x=>x.id===id);if(!a)return;let u=S.users.find(x=>x.id===id);if(!u){S.users.push({id,name:a.displayName,emoji:'🙂',role:'나'});u=S.users.at(-1)}else{u.name=a.displayName;u.role='나'}S.currentUser=id;save()}
-function signup(e){e.preventDefault();let f=new FormData(e.target),username=String(f.get('username')).trim(),password=String(f.get('password')),displayName=String(f.get('displayName')).trim(),inviteCode=String(f.get('inviteCode')||'').trim(),a=accounts();if(inviteCode)window.pendingInvite=inviteCode;if(a.some(x=>x.username.toLowerCase()===username.toLowerCase()))return renderAuth('signup','이 아이디는 이미 사용 중이에요.');let x={id:'acc_'+Math.random().toString(36).slice(2,11),username,password,displayName};a.push(x);saveAccounts(a);localStorage.setItem('inyeon-session-v1',x.id);S=blankState();S.currentUser=x.id;S.users.push({id:x.id,name:displayName,emoji:'🙂',role:'나'});save();try{ieumFsOnAuth()}catch(e){}document.getElementById('authroot').innerHTML='';render();handlePendingInvite()}
-function loginAccount(e){e.preventDefault();let f=new FormData(e.target),username=String(f.get('username')).trim(),password=String(f.get('password')),x=accounts().find(a=>a.username.toLowerCase()===username.toLowerCase()&&a.password===password);if(!x)return renderAuth('login','아이디 또는 비밀번호가 맞지 않아요.');localStorage.setItem('inyeon-session-v1',x.id);S=loadForAccount(x.id);ensureAccountUser(x.id);syncMutualContactsForCurrent();try{ieumFsOnAuth()}catch(e){}document.getElementById('authroot').innerHTML='';render();handlePendingInvite()}
-function logout(){try{ieumFsStopAll()}catch(e){}localStorage.removeItem('inyeon-session-v1');S.currentUser='';renderAuth('welcome')}
+let S=load();function load(){try{let x=JSON.parse(localStorage.getItem('ieum-v010'));if(x&&x.version==='0.2.1')return x}catch{}return structuredClone(seed)}function blankState(){return structuredClone(seed)}function loadForAccount(id){try{let x=JSON.parse(localStorage.getItem('inyeon-data-'+id)||'null');if(x&&x.version==='0.2.1'){x.currentUser=id;return x}}catch{}let x=blankState();x.currentUser=id;return x}function save(){localStorage.setItem('inyeon-data-'+(S.currentUser||'unauthenticated'),JSON.stringify(S))}function log(x){S.logs.unshift(`[${S.testDate}] ${x}`);S.logs=S.logs.slice(0,40);save()}const user=id=>S.users.find(x=>x.id===id)||{id,name:'알 수 없음',emoji:'👤'};const contact=id=>S.contacts.find(x=>x.id===id);const group=id=>S.groups.find(x=>x.id===id);const fmt=d=>new Date(d+'T12:00:00').toLocaleDateString('ko-KR',{month:'long',day:'numeric'});const days=(a,b)=>Math.floor((new Date(b)-new Date(a))/86400000);function avatar(id){let u=user(id);return `<div class="avatar">${u.emoji}</div>`}/* ============================================================
+   IEUM 계정 인증 (Firebase Authentication · 이메일/비밀번호)
+   - 계정은 Firebase Auth(이메일+비밀번호)로만 만들고 로그인한다.
+   - 비밀번호는 이 앱이 어디에도 저장하지 않는다(localStorage·Firestore 모두 X).
+     Firebase Authentication이 암호화해 보관한다.
+   - 로그인 세션은 Firebase Auth가 유지하므로 새로고침해도 로그인이 풀리지 않는다.
+   ============================================================ */
+var ieumAuth={ready:false,auth:null,handlingSignup:false,legacy:false,pendingName:''};
+function ieumAuthInit(){
+  if(ieumAuth.ready&&ieumAuth.auth)return ieumAuth.auth;
+  try{
+    if(!ieumFsInit())return null;
+    if(typeof firebase==='undefined'||!firebase.auth)return null;
+    ieumAuth.auth=firebase.auth();
+    ieumAuth.ready=true;
+    return ieumAuth.auth;
+  }catch(e){console.warn('IEUM Auth 초기화 실패',e);return null}
+}
+function ieumAuthUser(){
+  try{
+    var a=ieumAuth.auth||ieumAuthInit();
+    if(!a)return null;
+    return a.currentUser||null;
+  }catch(e){return null}
+}
+function ieumAuthError(err){
+  var code=(err&&err.code)||'';
+  var map={
+    'auth/email-already-in-use':'이미 가입된 이메일이에요. 로그인하거나 비밀번호 찾기를 이용해 주세요.',
+    'auth/invalid-email':'이메일 형식이 올바르지 않아요.',
+    'auth/weak-password':'비밀번호는 6자 이상이어야 해요.',
+    'auth/wrong-password':'이메일 또는 비밀번호가 맞지 않아요.',
+    'auth/invalid-credential':'이메일 또는 비밀번호가 맞지 않아요.',
+    'auth/invalid-login-credentials':'이메일 또는 비밀번호가 맞지 않아요.',
+    'auth/user-not-found':'가입된 계정을 찾을 수 없어요. 회원가입부터 해 주세요.',
+    'auth/too-many-requests':'시도가 너무 많아요. 잠시 후 다시 시도해 주세요.',
+    'auth/network-request-failed':'네트워크 연결을 확인하고 다시 시도해 주세요.',
+    'auth/operation-not-allowed':'이메일/비밀번호 로그인이 활성화되지 않았어요. 잠시 후 다시 시도해 주세요.',
+    'auth/missing-email':'이메일을 입력해 주세요.',
+    'auth/missing-password':'비밀번호를 입력해 주세요.',
+    'auth/internal-error':'일시적인 오류가 났어요. 잠시 후 다시 시도해 주세요.'
+  };
+  return map[code]||('오류가 발생했어요. 잠시 후 다시 시도해 주세요.'+(code?' ('+code+')':''));
+}
+/* 예전 버전이 localStorage('inyeon-auth-v1')에 평문 비밀번호를 남겼다면 즉시 지우고, 안내 문구를 띄우기 위해 흔적만 기억한다. */
+function ieumLegacyLocalCleanup(){
+  var found=false;
+  try{ var legacy=JSON.parse(localStorage.getItem('inyeon-auth-v1')||'[]'); if(Array.isArray(legacy)&&legacy.length) found=true; }catch(e){}
+  try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k&&(k.indexOf('inyeon-data-acc_')===0||k==='inyeon-data-unauthenticated'||k==='inyeon-session-v1')){ found=true; break; } } }catch(e){}
+  try{ localStorage.removeItem('inyeon-auth-v1'); localStorage.removeItem('inyeon-session-v1'); }catch(e){}
+  ieumAuth.legacy=found;
+  return found;
+}
+function init(){
+  ieumLegacyLocalCleanup();
+  try{ var inv=new URLSearchParams(location.search).get('invite'); if(inv) window.pendingInvite=inv; }catch(e){}
+  var auth=ieumAuthInit();
+  if(!auth){
+    renderAuth('welcome','Firebase 인증을 불러오지 못했어요. 인터넷 연결을 확인한 뒤 새로고침해 주세요.');
+    return;
+  }
+  auth.onAuthStateChanged(function(u){
+    if(ieumAuth.handlingSignup)return;
+    if(u&&u.uid){ ieumOnAuthUser(u); return; }
+    try{ieumFsStopAll()}catch(e){}
+    S=blankState();
+    try{var v=document.getElementById('view'); if(v)v.innerHTML='';}catch(e){}
+    try{closeModal()}catch(e){}
+    try{closeAdmin()}catch(e){}
+    renderAuth('welcome');
+  });
+}
+function ieumOnAuthUser(u){
+  if(!u||!u.uid)return;
+  S=loadForAccount(u.uid);
+  ensureAccountUser(u);
+  if(ieumAuth.pendingName){
+    var me=S.users.find(function(x){return x.id===u.uid});
+    if(me)me.name=ieumAuth.pendingName;
+    ieumAuth.pendingName='';
+  }
+  S.currentUser=u.uid; save();
+  try{ieumFsOnAuth()}catch(e){console.warn('IEUM fs on auth',e)}
+  try{var ar=document.getElementById('authroot'); if(ar)ar.innerHTML='';}catch(e){}
+  try{render()}catch(e){console.warn('IEUM render',e)}
+  try{ if(window.pendingInvite) handlePendingInvite(); }catch(e){}
+}
+function renderAuth(mode='welcome',msg=''){
+  closeAdmin();
+  var legacyNote=ieumAuth.legacy?'<div class="tiny" style="margin-top:10px;color:#8a7a63;line-height:1.5">이전에 이 기기에만 만든 로컬 계정은 이제 서버 계정(이메일)으로 새로 가입해 주세요.</div>':'';
+  document.getElementById('authroot').innerHTML=`<div class="modalback" style="z-index:10"><div class="modal" style="max-width:440px"><div class="brand" style="margin:0">이음 <small>IEUM</small></div><button class="pill" style="float:right" onclick="toggleEditMode()">✎ 편집 모드</button><div class="tag" style="margin:4px 0 22px">AI가 기억하고, 사람이 이어가는 인연.</div>${mode==='welcome'?`<h2>인연은 혼자 시작하는 것이 아니니까.</h2><p class="smalltxt">계정을 만들고 소중한 사람을 초대해 함께 시작해보세요.</p><div class="actions"><button class="btn" onclick="renderAuth('signup')">회원가입</button><button class="btn soft" onclick="renderAuth('login')">로그인</button></div><button class="pill" style="margin-top:12px" onclick="kakaoAuthInfo()">🟡 카카오로 계속하기</button>${legacyNote}`:`<button class="close" onclick="renderAuth('welcome')">×</button><h2>${mode==='signup'?'새 계정 만들기':'다시 만나 반가워요'}</h2>${msg?`<div class="banner">${esc(msg)}</div>`:''}<form onsubmit="${mode==='signup'?'signup(event)':'loginAccount(event)'}"><label>이메일<input class="input" name="email" type="email" autocomplete="${mode==='signup'?'email':'username'}" required placeholder="name@example.com"></label><label>비밀번호<input class="input" name="password" type="password" autocomplete="${mode==='signup'?'new-password':'current-password'}" required minlength="6" placeholder="6자 이상"></label>${mode==='signup'?`<label>표시 이름(닉네임)<input class="input" name="displayName" required maxlength="20" placeholder="친구에게 보일 이름"></label><label>초대 코드 <span class="tiny">(선택)</span><input class="input" name="inviteCode" value="${window.pendingInvite?esc(window.pendingInvite):''}" placeholder="IEUM-... 코드를 입력하면 친구가 추가돼요"></label><div class="smalltxt">계정은 Firebase Authentication으로 안전하게 관리되고, 다른 기기에서도 같은 이메일로 로그인하면 이어집니다.</div>`:''}<button class="btn" style="width:100%;margin-top:15px">${mode==='signup'?'가입하고 시작':'로그인'}</button></form>${mode==='login'?'<div class="actions" style="margin-top:8px"><button class="pill" type="button" onclick="openResetPassword()">비밀번호를 잊으셨나요?</button></div>':''}<div class="actions"><button class="pill" onclick="renderAuth('${mode==='signup'?'login':'signup'}')">${mode==='signup'?'이미 계정이 있어요':'처음 오셨나요? 회원가입'}</button><button class="pill" onclick="kakaoAuthInfo()">🟡 카카오 계정 연동</button></div>${legacyNote}`}<div class="smalltxt" style="margin-top:18px">이메일 초대 및 친구 연결은 가입 후 설정할 수 있어요.</div></div></div>`;
+  applyEditOverrides();
+}
+/* 2) 비밀번호 찾기(재설정 메일) */
+function openResetPassword(){
+  var v='';
+  try{ var el=document.querySelector('#authroot input[name="email"]'); if(el) v=el.value||''; }catch(e){}
+  openModal('<div class="between"><h2 style="margin:0">비밀번호 재설정</h2><button class="close" type="button" onclick="closeModal()">×</button></div>'
+    +'<div class="smalltxt" style="margin:4px 0 10px">가입할 때 쓴 이메일을 입력하면 비밀번호를 새로 정할 수 있는 재설정 메일을 보내 드려요.</div>'
+    +'<label>이메일<input class="input" id="resetEmail" type="email" autocomplete="email" placeholder="name@example.com" value="'+esc(v)+'"></label>'
+    +'<div id="resetMsg"></div>'
+    +'<div class="actions" style="margin-top:14px"><button class="btn" type="button" onclick="sendResetPassword()">재설정 메일 보내기</button><button class="btn line" type="button" onclick="closeModal()">닫기</button></div>');
+  try{ var box=document.getElementById('resetEmail'); if(box) box.focus(); }catch(e){}
+}
+async function sendResetPassword(){
+  var el=document.getElementById('resetEmail');
+  var email=String((el&&el.value)||'').trim().toLowerCase();
+  var box=document.getElementById('resetMsg');
+  function say(html){ if(box) box.innerHTML='<div class="banner" style="margin-top:10px">'+esc(html)+'</div>'; }
+  if(!email){ say('이메일을 입력해 주세요.'); if(el) el.focus(); return; }
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ say('이메일 형식을 확인해 주세요.'); if(el) el.focus(); return; }
+  var auth=ieumAuthInit();
+  if(!auth){ say('Firebase 인증을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'); return; }
+  if(box) box.innerHTML='<div class="smalltxt" style="margin-top:10px">보내는 중…</div>';
+  try{
+    await auth.sendPasswordResetEmail(email);
+    if(box) box.innerHTML='<div class="banner" style="margin-top:10px">비밀번호 재설정 메일을 보냈어요. 메일함(스팸함 포함)을 확인해 주세요.</div>';
+  }catch(err){
+    say(ieumAuthError(err));
+  }
+}
+function ensureAccountUser(u){
+  if(!u)return;
+  var uid=(typeof u==='string')?u:(u.uid||'');
+  if(!uid)return;
+  var dn=(typeof u==='object'&&u.displayName)||'';
+  var em=(typeof u==='object'&&u.email)||'';
+  var name=dn||(em?em.split('@')[0]:'')||'나';
+  var x=S.users.find(function(y){return y.id===uid});
+  if(!x){S.users.push({id:uid,name:name,emoji:'🙂',role:'나'})}
+  else{if(!x.name)x.name=name;x.role='나'}
+  S.currentUser=uid;save();
+}
+async function signup(e){
+  e.preventDefault();
+  var f=new FormData(e.target);
+  var email=String(f.get('email')||'').trim().toLowerCase();
+  var password=String(f.get('password')||'');
+  var displayName=String(f.get('displayName')||'').trim();
+  var inviteCode=String(f.get('inviteCode')||'').trim();
+  if(inviteCode)window.pendingInvite=inviteCode;
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return renderAuth('signup','이메일 형식을 확인해 주세요.');
+  if(password.length<6)return renderAuth('signup','비밀번호는 6자 이상이어야 해요.');
+  if(!displayName)return renderAuth('signup','친구에게 보일 이름(닉네임)을 적어 주세요.');
+  var auth=ieumAuthInit();
+  if(!auth)return renderAuth('signup','Firebase 인증을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.');
+  ieumAuth.handlingSignup=true;
+  ieumAuth.pendingName=displayName;
+  try{
+    var cred=await auth.createUserWithEmailAndPassword(email,password);
+    try{await cred.user.updateProfile({displayName:displayName})}catch(e2){console.warn('IEUM 표시 이름 저장 실패',e2)}
+    ieumAuth.handlingSignup=false;
+    ieumOnAuthUser(cred.user);
+  }catch(err){
+    ieumAuth.handlingSignup=false;
+    renderAuth('signup',ieumAuthError(err));
+  }
+}
+async function loginAccount(e){
+  e.preventDefault();
+  var f=new FormData(e.target);
+  var email=String(f.get('email')||'').trim().toLowerCase();
+  var password=String(f.get('password')||'');
+  if(!email)return renderAuth('login','이메일을 입력해 주세요.');
+  if(!password)return renderAuth('login','비밀번호를 입력해 주세요.');
+  var auth=ieumAuthInit();
+  if(!auth)return renderAuth('login','Firebase 인증을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.');
+  try{
+    await auth.signInWithEmailAndPassword(email,password);
+  }catch(err){
+    renderAuth('login',ieumAuthError(err));
+  }
+}
+function logout(){
+  try{ieumFsStopAll()}catch(e){}
+  try{
+    var a=ieumAuthInit();
+    if(a){
+      a.signOut().then(function(){
+        try{var v=document.getElementById('view');if(v)v.innerHTML=''}catch(e){}
+      }).catch(function(e){console.warn('IEUM 로그아웃 실패',e)});
+      return;
+    }
+  }catch(e){}
+  S=blankState();
+  renderAuth('welcome');
+}
 function kakaoAuthInfo(){
   let st=ieumKakaoInit();
   if(!st.configured){
-    openModal(`<h2>카카오 계정으로 로그인</h2><div class="banner">카카오 앱 키 연결 대기 중 (등록된 앱 멤버 전용 설정 예정)</div><p class="smalltxt">실제 카카오 인증은 아직 연결되지 않았어요. 카카오 디벨로퍼스 JavaScript 키, 등록된 리다이렉트 주소와 OAuth 처리 서버가 필요합니다. 이 버튼으로 카카오 로그인 성공을 가장하지 않습니다.</p><p class="smalltxt">연동 전에도 이음 아이디로 가입하거나 로그인할 수 있습니다.</p><button class="btn" onclick="closeModal()">확인</button>`);
+    openModal(`<h2>카카오 계정으로 로그인</h2><div class="banner">카카오 앱 키 연결 대기 중 (등록된 앱 멤버 전용 설정 예정)</div><p class="smalltxt">실제 카카오 인증은 아직 연결되지 않았어요. 카카오 디벨로퍼스 JavaScript 키, 등록된 리다이렉트 주소와 OAuth 처리 서버가 필요합니다. 이 버튼으로 카카오 로그인 성공을 가장하지 않습니다.</p><p class="smalltxt">연동 전에도 이메일 계정으로 가입하거나 로그인할 수 있습니다.</p><button class="btn" onclick="closeModal()">확인</button>`);
     return;
   }
   if(!st.ready){
@@ -715,11 +895,11 @@ function kakaoAuthInfo(){
     return;
   }
   let redirect=ieumKakaoRedirectUri()||'(https 공개 주소에서만 생성됨)';
-  openModal(`<h2>카카오 계정으로 로그인</h2><div class="banner">카카오 JavaScript SDK가 연결되어 있어요. (등록된 앱 멤버 전용) 아래 버튼은 Kakao.Auth.authorize()로 카카오 로그인 창을 열어 인가 코드를 받아요.</div><div class="card"><strong>1단계 · 카카오 로그인 인가 코드 받기</strong><p class="smalltxt">카카오 로그인이 끝나면 아래 리다이렉트 URI로 인가 코드가 돌아와요.</p><p class="smalltxt" style="word-break:break-all">리다이렉트 URI: <code>${esc(redirect)}</code></p><button class="btn" onclick="ieumKakaoLogin()">카카오 로그인 창 열기</button></div><div class="banner">2단계(인가 코드 → 토큰 교환, 카카오 회원 확인, 이음 계정 로그인)는 서버가 필요해요. 정적 GitHub Pages에는 서버가 없어서 인가 코드만으로는 이음 로그인을 완료할 수 없어요. 이 화면은 로그인 성공을 가장하지 않습니다.</div><p class="smalltxt">연동 전에도 이음 아이디로 가입하거나 로그인할 수 있습니다.</p><div id="ieumKakaoLoginResult"></div><button class="btn line" onclick="closeModal()">확인</button>`);
+  openModal(`<h2>카카오 계정으로 로그인</h2><div class="banner">카카오 JavaScript SDK가 연결되어 있어요. (등록된 앱 멤버 전용) 아래 버튼은 Kakao.Auth.authorize()로 카카오 로그인 창을 열어 인가 코드를 받아요.</div><div class="card"><strong>1단계 · 카카오 로그인 인가 코드 받기</strong><p class="smalltxt">카카오 로그인이 끝나면 아래 리다이렉트 URI로 인가 코드가 돌아와요.</p><p class="smalltxt" style="word-break:break-all">리다이렉트 URI: <code>${esc(redirect)}</code></p><button class="btn" onclick="ieumKakaoLogin()">카카오 로그인 창 열기</button></div><div class="banner">2단계(인가 코드 → 토큰 교환, 카카오 회원 확인, 이음 계정 로그인)는 서버가 필요해요. 정적 GitHub Pages에는 서버가 없어서 인가 코드만으로는 이음 로그인을 완료할 수 없어요. 이 화면은 로그인 성공을 가장하지 않습니다.</div><p class="smalltxt">연동 전에도 이메일 계정으로 가입하거나 로그인할 수 있습니다.</p><div id="ieumKakaoLoginResult"></div><button class="btn line" onclick="closeModal()">확인</button>`);
 }
 function handlePendingInvite(){if(!window.pendingInvite)return;let raw=window.pendingInvite;window.pendingInvite=null;try{let x=invitePayload(raw);if(!x||x.id===S.currentUser)return;openModal(`<h2>${esc(x.name)}님의 초대</h2><p>${esc(x.name)}님이 당신과의 인연을 이음에서 이어가고 싶어 해요.</p><div class="banner">${(typeof ieumFsReady==='function'&&ieumFsReady())?'친구가 수락하면 양쪽 기기에 자동으로 친구 추가돼요! 수락 즉시 상대 기기에도 인연과 대화방이 실시간으로 나타납니다.':'이 초대는 브라우저 간 공유용 링크입니다. 친구가 수락하면 이 기기에는 친구가 인연으로 등록됩니다. 상대방 기기와 실시간 동기화하려면 서버가 필요합니다.'}</div><button class="btn" onclick="acceptLinkInvite('${esc(x.id)}','${esc(x.name)}')">친구 추가</button> <button class="btn line" onclick="closeModal()">나중에</button>`)}catch{}}function addFriendToState(st,friendId,friendName,friendEmoji,dateStr){if(!st||!friendId||friendId===st.currentUser)return false;let changed=false;if(!Array.isArray(st.users))st.users=[];if(!Array.isArray(st.contacts))st.contacts=[];if(!Array.isArray(st.messages))st.messages=[];if(!st.users.some(u=>u.id===friendId)){st.users.push({id:friendId,name:friendName||'친구',emoji:friendEmoji||'🧑🏻',role:'친구'});changed=true}if(!st.contacts.some(c=>c.id===friendId)){st.contacts.push({id:friendId,last:dateStr,cycle:30,meet:dateStr,notes:'',interest:'',groupIds:[]});changed=true}if(!st.messages.some(m=>m.with===friendId)){st.messages.push({id:'c_'+friendId,with:friendId,msgs:[]});changed=true}return changed}
-function mirrorMutualToOtherAccount(otherId,me,dateStr){if(!otherId||!me||otherId===me.id)return false;try{let raw=localStorage.getItem('inyeon-data-'+otherId),st=raw?JSON.parse(raw):null;if(!st||st.version!=='0.2.1'){let acc=accounts().find(a=>a.id===otherId);if(!acc)return false;st=blankState();st.currentUser=otherId;st.users.push({id:otherId,name:acc.displayName,emoji:'🙂',role:'나'})}st.currentUser=otherId;let changed=addFriendToState(st,me.id,me.name,me.emoji||'🧑🏻',dateStr);if(changed){if(!Array.isArray(st.logs))st.logs=[];st.logs.unshift(`[${dateStr}] ${me.name}님이 초대를 수락 · 상호 인연 추가`);st.logs=st.logs.slice(0,40);localStorage.setItem('inyeon-data-'+otherId,JSON.stringify(st))}return changed}catch{return false}}
-function syncMutualContactsForCurrent(){if(!S||!S.currentUser)return false;let myId=S.currentUser,changed=false,accs=accounts();accs.forEach(acc=>{if(!acc||acc.id===myId)return;try{let raw=localStorage.getItem('inyeon-data-'+acc.id);if(!raw)return;let other=JSON.parse(raw);if(other&&Array.isArray(other.contacts)&&other.contacts.some(c=>c.id===myId)){if(addFriendToState(S,acc.id,acc.displayName,'🧑🏻',S.testDate)){changed=true;if(!Array.isArray(S.logs))S.logs=[];S.logs.unshift(`[${S.testDate}] ${acc.displayName}님과 상호 인연 자동 동기화`);S.logs=S.logs.slice(0,40)}}}catch{}});if(changed)save();return changed}
+function mirrorMutualToOtherAccount(otherId,me,dateStr){return false}
+function syncMutualContactsForCurrent(){return false}
 function acceptLinkInvite(id,name){if(!id||id===S.currentUser){closeModal();return}let me=user(S.currentUser),selfChanged=addFriendToState(S,id,name,'🧑🏻',S.testDate),otherChanged=mirrorMutualToOtherAccount(id,me,S.testDate);if(selfChanged){save();log(`${name} 초대 수락 · 상호 인연 추가`)}else if(otherChanged){log(`${name}님에게도 상호 인연 반영`)}try{ieumFsAcceptInvite(id,name)}catch(e){}closeModal();render()}function render(){document.getElementById('todayLabel').textContent=fmt(S.testDate)+' · '+new Date(S.testDate+'T12:00:00').toLocaleDateString('ko-KR',{weekday:'long'});let me=user(S.currentUser);document.getElementById('meLabel').textContent=me.name;document.getElementById('sideName').textContent=me.name;document.getElementById('nav').innerHTML=NAV.map(([id,n,ic])=>`<button class="${S.tab===id?'active':''}" onclick="go('${id}')"><i>${ic}</i>${n}</button>`).join('');document.getElementById('bottomnav').innerHTML=NAV.map(([id,n,ic])=>`<button class="${S.tab===id?'active':''}" onclick="go('${id}')"><i>${ic}</i>${n}</button>`).join('');let titles={home:'오늘, 인연을 잇다',people:'나의 인연',moments:'우리의 일상',chat:'대화가 이어지는 곳',memories:'함께한 시간'};document.getElementById('title').textContent=titles[S.tab];let ieumDraft=document.getElementById('chatInput')?document.getElementById('chatInput').value:'';let v=document.getElementById('view');v.innerHTML=({home:home,people:people,moments:moments,chat:chat,memories:memories}[S.tab])();applyEditOverrides();if(S.tab==='chat'){let ieumCi=document.getElementById('chatInput');if(ieumCi&&ieumDraft)ieumCi.value=ieumDraft;setTimeout(fillMessages,0)}let et=document.getElementById('editToggle');if(et)et.classList.toggle('active',!!S.editMode);save()}function go(t){S.tab=t;render();if(t==='chat')setTimeout(fillMessages,0)}function recs(){let m=S.testDate.slice(5,7),d=S.testDate.slice(8,10);let special=m==='03'?['u_min']:m==='05'&&d==='08'?['u_mom']:m==='05'&&d==='15'?['u_teacher']:m==='12'?['u_hyun']:[];let due=S.contacts.filter(c=>days(c.last,S.testDate)>=c.cycle).map(c=>c.id);let ids=[...new Set([...special,...due])].filter(id=>S.contacts.some(c=>c.id===id));if(!ids.length&&S.contacts.length)ids=[S.contacts[0].id];return ids.slice(0,4)}function home(){if(!S.contacts.length)return `<div class="card hero"><span class="badge">나만의 인연 공간</span><h2 style="margin-top:12px">첫 인연을 초대해보세요</h2><p class="why">친구가 가입 링크를 수락하면 이음에서 함께 이어갈 수 있어요.</p><div class="actions"><button class="btn" onclick="invites()">친구 초대하기</button><button class="btn soft" onclick="go('people')">인연 공간 만들기</button></div></div>`;let ids=recs();let id=ids[0],c=contact(id),u=user(id),reason=S.testDate.slice(5,7)==='03'?'대학교 입학 시즌이에요. 함께 새내기 시절을 보냈던 친구에게 연락해보면 어떨까요?':id==='u_mom'?`엄마에게 마지막으로 연락한 지 ${days(c.last,S.testDate)}일이 지났어요.`:`마지막 연락 후 ${days(c.last,S.testDate)}일이 지났어요. ${c.interest} 이야기를 꺼내보세요.`;return `<div class="grid"><section><div class="card hero"><div class="between"><div><span class="badge">오늘의 인연</span><h2 style="margin-top:10px">강아지가 조용히 물고 온 인연</h2><div class="tiny" style="margin-top:4px">까먹을까 봐, 살며시 물고 왔어요</div></div><span class="homepup">${ieumPupSvg(64)}</span></div><div class="recommend">${avatar(id)}<div><strong>${u.name}</strong><div class="tiny">${c.groupIds.map(x=>group(x)?.name).filter(Boolean).join(' · ')}</div></div></div><p class="why">${reason}</p><div class="smalltxt">마지막 연락 ${fmt(c.last)} · 함께한 추억 ${S.memories.filter(m=>m.user===id).length}개</div><div class="actions"><button class="btn" onclick="openChat('${id}')">메시지 보내기</button><button class="btn soft" onclick="call('${id}')">전화하기</button><button class="btn line small" onclick="contactDone('${id}')">연락 완료</button><button class="btn line small" onclick="log('${u.name} 추천을 나중으로 미룸');this.closest('.card').style.opacity='.5'">나중에</button></div></div></section><section><div class="card"><div class="between"><h2>나의 인연 공간</h2><button class="pill" onclick="go('people')">모두 보기</button></div><div class="spaces">${S.groups.slice(0,6).map(g=>`<div class="space" onclick="groupView('${g.id}')"><span class="emoji">${g.emoji}</span><strong>${g.name}</strong><div class="tiny">${g.members.length}명의 인연</div></div>`).join('')}</div></div></section></div><section class="section"><div class="between"><h2>인연들의 오늘</h2><button class="pill" onclick="go('moments')">일상 더 보기 →</button></div><div class="feed">${S.posts.slice(0,3).map(postCard).join('')}</div></section><div class="banner">🔒 게시물과 인연 기록은 선택한 사람에게만 보입니다. 샘플 데이터는 이 브라우저 안에 저장됩니다.</div>`}function toggleEditMode(){S.editMode=!S.editMode;document.body.classList.toggle('editing',S.editMode);let b=document.getElementById('editToggle');if(b){b.textContent=S.editMode?'✕ 편집 종료':'✎ 편집 모드';b.classList.toggle('active',S.editMode)}if(S.editMode)showEditPanel();else{document.getElementById('editroot').innerHTML='';document.querySelectorAll('.editmark').forEach(x=>x.classList.remove('editmark'))}}
 function showEditPanel(){document.getElementById('editroot').innerHTML=`<div class="editpanel"><div class="between"><h2>화면 편집</h2><button class="close" onclick="toggleEditMode()">×</button></div><div class="smalltxt">현재 화면: ${({home:'오늘',people:'인연',moments:'일상',chat:'채팅',memories:'추억'})[S.tab]}</div><div class="editselected">${S.selectedEdit?`선택 요소: ${esc(S.selectedEdit.label)}`:'화면에서 수정할 카드, 버튼 또는 텍스트를 눌러 선택하세요.'}</div><textarea id="editCommand" placeholder="선택 요소 수정 명령\n예: 글자 크기 18px\n예: 배경색 #E7EEE6\n예: 문구: 오늘의 인연\n예: 숨기기"></textarea><div class="actions"><button class="btn soft small" onclick="runSelectedControl()" ${S.selectedEdit?'':'disabled'}>선택 요소 기능 실행</button></div><div class="actions"><button class="btn" onclick="applyEditCommand()" ${S.selectedEdit?'':'disabled'}>선택 요소에 적용</button><button class="btn line" onclick="resetSelectedEdit()" ${S.selectedEdit?'':'disabled'}>선택 요소 초기화</button></div><div class="actions"><button class="btn line small" onclick="selectParentCell()">상위 영역 선택</button><button class="btn line small" onclick="resetScreenEdits()">이 화면 편집 초기화</button></div><div class="edithelp">지원 명령: 문구: 내용 · 배경색 #HEX · 글자색 #HEX · 글자 크기 18px · 여백 16px · 모서리 18px · 숨기기 · 표시. 화면 내 요소 편집은 이 계정에 저장됩니다.</div></div>`}
 function editRoot(el){for(let id of ['view','modalroot','adminroot','authroot']){let root=document.getElementById(id);if(root&&(root===el||root.contains(el)))return '#'+id}let app=document.querySelector('.app');if(app&&(app===el||app.contains(el)))return '.app';return null}
@@ -737,7 +917,7 @@ function postCard(p){let u=user(p.user),g=group(p.groupId);return `<article clas
 function previewContacts(input){let f=input.files[0];if(!f)return;let rd=new FileReader;rd.onload=()=>{let txt=String(rd.result||''),arr=[];if(/\.vcf|vcard/i.test(f.name)){let blocks=txt.split(/BEGIN:VCARD/i).slice(1);arr=blocks.map(b=>({name:(b.match(/(?:^|\n)FN(?:;[^:]*)?:(.*)/i)||[])[1]?.trim(),phone:(b.match(/(?:^|\n)TEL(?:;[^:]*)?:(.*)/i)||[])[1]?.trim()})).filter(x=>x.name)}else{let lines=txt.split(/\r?\n/).filter(Boolean),head=lines.shift().split(',').map(x=>x.replace(/^"|"$/g,'').trim().toLowerCase()),ni=head.findIndex(x=>/name|이름|성명/.test(x)),pi=head.findIndex(x=>/phone|tel|전화|연락처/.test(x));arr=lines.map(l=>{let c=l.split(',').map(x=>x.replace(/^"|"$/g,'').trim());return {name:c[ni<0?0:ni],phone:c[pi<0?1:pi]}}).filter(x=>x.name)};window.ieumImportRows=arr;document.getElementById('contactPreview').innerHTML=`<div class="smalltxt" style="margin:10px 0">${arr.length}명 확인됨. 추가할 사람을 확인한 뒤 선택한 그룹에 저장하세요.</div><div class="list">${arr.slice(0,50).map((x,i)=>`<label class="person"><input type="checkbox" checked data-import-index="${i}"><strong>${esc(x.name)}</strong><span class="tiny">${esc(x.phone||'')}</span></label>`).join('')}</div><label>추가할 그룹<select class="input" id="importGroup">${S.groups.map(g=>`<option value="${g.id}">${g.emoji} ${g.name}</option>`).join('')}</select></label><button class="btn" onclick="commitImportedContacts()">선택한 연락처 인연으로 추가</button>`};rd.readAsText(f,'UTF-8')}
 function commitImportedContacts(){let ids=[...document.querySelectorAll('[data-import-index]:checked')].map(x=>Number(x.dataset.importIndex)),gid=document.getElementById('importGroup').value,count=0;for(let i of ids){let row=window.ieumImportRows[i],existing=S.users.find(u=>u.name===row.name)||S.users.find(u=>row.phone&&u.phone===row.phone);let u=existing;if(!u){u={id:'u_'+Math.random().toString(36).slice(2,9),name:row.name,emoji:'👤',role:group(gid).name,phone:row.phone||''};S.users.push(u)}let c=contact(u.id);if(!c){c={id:u.id,last:S.testDate,cycle:30,meet:S.testDate,notes:'',interest:'',groupIds:[]};S.contacts.push(c)}if(!c.groupIds.includes(gid))c.groupIds.push(gid);if(!group(gid).members.includes(u.id))group(gid).members.push(u.id);count++}save();log(`연락처 파일에서 ${count}명 가져오기`);closeModal();render();alert(`${count}명을 이음 인연으로 추가했어요.`)}
 async function shareKakaoInvite(){let message=`${user(S.currentUser).name}님이 당신과의 인연을 오래 이어가고 싶어 합니다. 이음에서 함께 시작해요.`,url=location.href.split('?')[0];if(ieumKakaoShareInvite({title:'이음 초대장',description:message,url}).shared)return;try{if(navigator.share)await navigator.share({title:'이음 초대장',text:message,url});else{await navigator.clipboard?.writeText(message+' '+url);alert('초대 문구와 링크를 복사했어요. 카카오톡 대화방에 붙여넣어 주세요.')}}catch(e){if(e.name!=='AbortError')alert('공유 메뉴를 열지 못했어요. 초대 관리에서 링크를 복사해 주세요.')}}
-function addContact(){if(!S.groups.length){S.groups.push({id:'g_people',name:'소중한 사람들',emoji:'💚',members:[]});save()}openModal(`<h2>새 인연 추가</h2><label>이름<input class="input" id="newName" placeholder="이름"></label><label>관계 그룹<select id="newGroupSel">${S.groups.map(g=>`<option value="${g.id}">${g.name}</option>`).join('')}</select></label><label>연락 주기<select id="newCycle"><option value="7">1주</option><option value="14">2주</option><option value="30" selected>1개월</option><option value="90">3개월</option></select></label><div class="actions"><button class="btn" onclick="createContact()">인연 저장</button></div>`)}function createContact(){let n=document.getElementById('newName').value.trim();if(!n)return alert('이름을 입력해주세요.');let id='u_'+Math.random().toString(36).slice(2,9),gid=document.getElementById('newGroupSel').value;S.users.push({id,name:n,emoji:'🧑🏻',role:group(gid).name});S.contacts.push({id,last:S.testDate,cycle:Number(document.getElementById('newCycle').value),meet:S.testDate,notes:'',interest:'',groupIds:[gid]});group(gid).members.push(id);save();closeModal();render()}function groupView(id){let g=group(id);openModal(`<h2>${g.emoji} ${g.name}</h2><div class="list">${g.members.map(id=>`<div class="person" onclick="detail('${id}')">${avatar(id)}<strong>${user(id).name}</strong></div>`).join('')}</div><div class="actions"><button class="btn" onclick="addToGroup('${id}')">＋ 인연 추가</button><button class="btn line" onclick="renameGroup('${id}')">그룹 이름 수정</button></div>`)}function newGroup(){let n=prompt('새 그룹 이름');if(!n)return;let g={id:'g_'+Math.random().toString(36).slice(2,8),name:n,emoji:'💚',members:[]};S.groups.push(g);save();render();alert('그룹을 만들었어요.')}function addToGroup(gid){let options=S.contacts.map(c=>c.id).join(',');let n=prompt('추가할 인연 이름을 입력하세요:\n'+S.contacts.map(c=>user(c.id).name).join(', '));let c=S.contacts.find(c=>user(c.id).name===n);if(!c)return;toggleGroup(c.id,gid);groupView(gid)}function renameGroup(id){let n=prompt('그룹 이름',group(id).name);if(n){group(id).name=n;save();closeModal();render()}}function moments(){let groups=['all',...S.groups.map(g=>g.id)];let board='';try{board=ieumDailyBoard()}catch(e){console.warn('IEUM daily board',e)}return board+`<section class="section dailyFeedSec"><div class="between"><div><h2 style="margin:0 0 2px">인연들의 오늘</h2><div class="smalltxt">선택한 인연과만 나누는 비공개 일상</div></div><button class="btn" onclick="newPost()">＋ 일상 올리기</button></div><div class="tabs">${groups.map(g=>`<button class="${g==='all'?'on':''}" onclick="filterPosts('${g}',this)">${g==='all'?'전체':group(g).emoji+' '+group(g).name}</button>`).join('')}</div><div class="feed" id="feed">${S.posts.map(postCard).join('')}</div></section>`}function filterPosts(g,b){document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('on'));b.classList.add('on');document.getElementById('feed').innerHTML=S.posts.filter(p=>g==='all'||p.groupId===g).map(postCard).join('')||'<div class="card">이 공간에 아직 게시물이 없어요.</div>'}function newPost(){openModal(`<h2>오늘의 일상</h2><label>사진<input class="input" type="file" id="photoInput" accept="image/*"></label><label>짧은 이야기<textarea id="postText" placeholder="오늘 어떤 하루였나요?"></textarea></label><label>공유할 공간<select id="postGroup">${S.groups.map(g=>`<option value="${g.id}">${g.emoji} ${g.name}</option>`).join('')}<option value="private">나만 보기</option></select></label><div class="actions"><button class="btn" onclick="publish()">공유하기</button></div><div class="smalltxt">사진은 이 브라우저에만 저장되며 선택한 그룹 구성원에게만 표시됩니다.</div>`)}function publish(){let text=document.getElementById('postText').value.trim();if(!text)return alert('이야기를 한 줄 적어주세요.');let p={id:'p_'+Date.now(),user:S.currentUser,groupId:document.getElementById('postGroup').value,text,img:'',date:S.testDate,likes:0,comments:[]};let f=document.getElementById('photoInput').files[0];let done=()=>{S.posts.unshift(p);save();log('일상 게시물 생성');closeModal();render()};if(f){let rd=new FileReader;rd.onload=()=>{p.img=rd.result;done()};rd.readAsDataURL(f)}else done()}function like(id){let p=S.posts.find(p=>p.id===id);p.likes++;save();render()}function comment(id){let n=prompt('댓글을 입력하세요');if(!n)return;S.posts.find(p=>p.id===id).comments.push({user:S.currentUser,text:n});save();render()}let activeChat='c_min';function chat(){if(!S.messages.length)return `<div class="card"><h2>아직 대화가 없어요</h2><p class="smalltxt">친구를 추가하면 대화를 이어갈 수 있어요.</p><button class="btn" onclick="invites()">친구 초대하기</button></div>`;return `<div class="chatlayout"><div class="card chatlist">${S.messages.map(c=>`<div class="chatrow" onclick="selectChat('${c.id}')">${avatar(c.with)}<div><strong>${user(c.with).name}</strong><div class="tiny">${c.msgs.at(-1)?.[1]||'대화를 시작해보세요'}</div></div></div>`).join('')}</div><div class="card chatbox"><div class="between"><strong id="chatName">${user(S.messages.find(x=>x.id===activeChat)?.with||'u_min').name}</strong><button class="pill" onclick="analyzeChat()">✦ AI 분석</button></div><div class="messages" id="messages"></div><div id="ieumTopicBar" class="topicbar"></div><div class="compose"><input class="input" id="chatInput" placeholder="메시지 입력" onkeydown="if(event.key==='Enter')sendMsg()"><button class="btn" onclick="sendMsg()">보내기</button></div><div id="aiHint"></div></div></div>`}function active(){return S.messages.find(c=>c.id===activeChat)||S.messages[0]}function fillMessages(){let box=document.getElementById('messages');if(!box)return;document.getElementById('chatName').textContent=user(active().with).name;box.innerHTML=active().msgs.map(m=>`<div class="bubble ${m[0]===S.currentUser?'mine':''}">${esc(m[1])}</div>`).join('');box.scrollTop=box.scrollHeight;try{ieumUpdateTopicBar()}catch(e){console.warn('IEUM topic bar',e)}}function selectChat(id){activeChat=id;fillMessages()}function openChat(id){let c=S.messages.find(c=>c.with===id);if(!c){c={id:'c_'+id,with:id,msgs:[]};S.messages.unshift(c)}activeChat=c.id;closeModal();go('chat');setTimeout(fillMessages,0)}function sendMsg(){let x=document.getElementById('chatInput').value.trim();if(!x)return;let c=active();if(!c)return;c.msgs.push([S.currentUser,x]);document.getElementById('chatInput').value='';save();fillMessages();log('메시지 전송');try{ieumFsSend(c,x)}catch(e){}}function analyzeText(text,id){if(!S.settings.ai||!S.settings.aiConsent)return {blocked:true};let uni=/대학교|대학|MT|새내기|졸업|동아리|가평/.test(text),school=/고등학교|수능|담임|반 친구/.test(text);let memories=[];let trip=/(부산|여행|갔을 때|작년 여름|여름에)/.test(text);if(trip)memories.push({title:/부산/.test(text)?'부산 여행':'함께한 여행',text:'대화에서 함께한 경험으로 추출했어요',date:S.testDate,user:id});return {group:uni?'대학교 동창':school?'고등학교 친구':'친한 친구',confidence:uni||school?'높음':'확인 필요',memory:memories,reason:'대화 맥락에 함께한 장소와 학창 시절 경험이 담겨 있어요.'}}function analyzeChat(){let c=active(),text=c.msgs.map(m=>m[1]).join(' '),res=analyzeText(text,c.with);if(res.blocked){document.getElementById('aiHint').innerHTML='<div class="banner">AI 분석이 꺼져 있거나 참여자 동의가 없어 분석하지 않았어요.</div>';return}let g=S.groups.find(x=>x.name===res.group);document.getElementById('aiHint').innerHTML=`<div class="banner"><strong>🐶 이음 AI · 강아지가 살며시 물고 온 제안</strong><br>${user(c.with).name}님과 ${res.group} 시절의 추억을 나누고 있네요. ${res.reason}<div class="actions"><button class="btn small" onclick="acceptAI('${c.with}','${g?.id||''}','${res.group}',${JSON.stringify(JSON.stringify(res.memory))})">그룹에 추가</button><button class="btn line small" onclick="dismissAI()">나중에</button><button class="btn line small" onclick="dismissAI(true)">다시 제안하지 않기</button></div><div class="smalltxt">관계는 자동 확정되지 않으며 승인 후에만 저장됩니다.</div></div>`;log(`AI 채팅 분석: ${user(c.with).name} · ${res.group}`)}function dismissAI(never){document.getElementById('aiHint').innerHTML='';if(never)log('AI 분류 다시 제안하지 않기 설정')}function acceptAI(id,gid,name,memoryJSON){let m=JSON.parse(memoryJSON);if(!gid){let g={id:'g_'+Date.now(),name,emoji:'🌿',members:[]};S.groups.push(g);gid=g.id}if(!contact(id)){S.contacts.push({id,last:S.testDate,cycle:30,meet:S.testDate,notes:'',interest:'',groupIds:[]})}let c=contact(id),g=group(gid);if(!c.groupIds.includes(gid))c.groupIds.push(gid);if(!g.members.includes(id))g.members.push(id);m.forEach(x=>S.memories.unshift({...x,id:'m_'+Date.now()}));save();log(`${user(id).name}을 ${name} 그룹에 추가`);document.getElementById('aiHint').innerHTML='<div class="banner">저장했어요. 인연 목록과 추억에 반영했습니다.</div>';render()}function memories(){return `<div class="between"><div class="smalltxt">인연과 함께한 순간을 모아두어요.</div><button class="btn" onclick="newMemory()">＋ 추억 추가</button></div><div class="tabs"><button class="on">전체 타임라인</button><button onclick="showMap()">인연별 보기</button></div><div class="memories">${S.memories.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(m=>`<div class="memory"><div class="between"><strong>${esc(m.title)}</strong><span class="tiny">${fmt(m.date)}</span></div><div class="tiny">${contact(m.user)?user(m.user).name+'와 함께':'나만의 기록'}</div><p>${esc(m.text)}</p>${contact(m.user)?`<button class="pill" onclick="detail('${m.user}')">인연 보기</button>`:''}</div>`).join('')}</div>`}function newMemory(){openModal(`<h2>함께한 추억 저장</h2><input class="input" id="memTitle" placeholder="추억 제목"><input class="input" id="memDate" type="date" value="${S.testDate}"><select id="memUser">${S.contacts.map(c=>`<option value="${c.id}">${user(c.id).name}</option>`).join('')}</select><textarea id="memText" placeholder="기억하고 싶은 순간"></textarea><button class="btn" onclick="saveMemory()">추억 저장</button>`)}function saveMemory(){let title=document.getElementById('memTitle').value.trim();if(!title)return alert('제목을 입력해주세요.');S.memories.unshift({id:'m_'+Date.now(),title,date:document.getElementById('memDate').value,user:document.getElementById('memUser').value,text:document.getElementById('memText').value});save();closeModal();render()}function contactDone(id){let c=contact(id);c.last=S.testDate;save();log(`${user(id).name} 연락 완료 기록`);render()}function call(id){log(`${user(id).name} 전화하기 선택`);alert('프로토타입에서는 전화 연결을 시뮬레이션합니다. 실제 전화는 걸리지 않았어요.')}function profile(){openModal(`<h2>내 프로필 · 설정</h2><div class="person">${avatar(S.currentUser)}<strong>${user(S.currentUser).name}</strong></div><div class="actions"><label><input type="checkbox" ${S.settings.ai?'checked':''} onchange="S.settings.ai=this.checked;save()"> AI 분석 사용</label><label><input type="checkbox" ${S.settings.aiConsent?'checked':''} onchange="S.settings.aiConsent=this.checked;save()"> 채팅 참여자 분석 동의(테스트)</label><label><input type="checkbox" ${S.settings.simple?'checked':''} onchange="S.settings.simple=this.checked;document.body.style.zoom=this.checked?'1.08':'1';save()"> 간편 모드 · 큰 글씨</label></div><div class="banner">${(typeof ieumFsReady==='function'&&ieumFsReady())?'프로필·친구 관계·채팅은 Firebase Firestore로 실시간 동기화됩니다. 비밀번호와 나머지 기록은 이 브라우저에만 저장됩니다.':'계정과 데이터는 이 브라우저에만 저장됩니다. 실제 서버 인증·카카오 로그인·결제·기기 간 동기화는 아직 연결되지 않았습니다.'}</div><button class="btn line" onclick="subscription()">구독 관리</button> <button class="btn line" onclick="invites()">친구 초대</button> <button class="btn line" onclick="logout()">로그아웃</button>`)}function subscription(){openModal(`<h2>이음 멤버십</h2><div class="card"><strong>인연 멤버십</strong><p>첫 3개월 무료 · 이후 월 2,030원/인</p><div class="tiny">함께 가입한 친구: ${S.subscription.partner?user(S.subscription.partner).name:'아직 연결된 친구 없음'}</div><div class="tiny">체험 종료: ${fmt(S.subscription.end)}</div><div class="badge">${S.testDate>=S.subscription.end?'무료 체험 종료':'체험 '+Math.max(0,days(S.testDate,S.subscription.end))+'일 남음'}</div></div><div class="actions"><button class="btn" onclick="mockPay(true)">모의 결제 성공</button><button class="btn line" onclick="mockPay(false)">모의 결제 실패</button><button class="btn line" onclick="cancelSub()">구독 해지</button></div><p class="smalltxt">실제 결제가 발생하지 않습니다.</p>`)}function mockPay(ok){S.subscription.status=ok?'유료 구독':'결제 실패';S.subscription.plan=ok?'pair':'trial';save();log(ok?'모의 결제 성공':'모의 결제 실패');subscription()}function cancelSub(){S.subscription.status='해지 예약';save();log('구독 해지 시뮬레이션');subscription()}function invites(){openModal(`<h2>친구 초대</h2><div class="card"><div>남은 초대장 <strong>${Math.max(0,3-S.invitations.length)}</strong> / 3</div><p>“${user(S.currentUser).name}님이 당신과의 인연을 오래 이어가고 싶어 합니다.”</p><div class="actions"><button class="btn" onclick="makeInvite()">초대 코드 만들기</button></div><label class="smalltxt">공개 웹 앱 주소 <input class="input" id="inviteBaseUrl" placeholder="https://내-서비스-주소" value="${esc(S.settings.inviteBaseUrl||'')}"></label><button class="pill" onclick="saveInviteBase()">웹 주소 저장</button><div class="smalltxt">웹 주소가 없으면 코드를 카톡·이메일로 보내세요. 다른 기기에서 쓸 수 있는 링크를 만들려면 앱이 공개된 웹 주소에 배포되어 있어야 합니다.</div></div><div class="list" style="margin-top:12px">${S.invitations.map((x,i)=>`<div class="person" style="display:block"><div class="between"><div><strong>초대 코드</strong><div class="tiny">${x.status} · ${fmt(x.created||S.testDate)}</div></div><code style="font-size:11px;word-break:break-all">${esc(x.code)}</code></div><div class="actions"><button class="pill" onclick="copyInvite(${JSON.stringify(x.code)})">코드 복사</button><button class="pill" onclick="inviteAction(${i},'link')">초대 링크 복사</button><button class="pill" onclick="inviteAction(${i},'share')">${ieumKakaoInit().ready?'카카오톡 공유':'카카오톡·공유'}</button><button class="pill" onclick="inviteAction(${i},'emailcopy')">이메일 문구 복사</button><button class="pill" onclick="inviteAction(${i},'email')">기본 이메일 앱</button><button class="pill" onclick="inviteAction(${i},'gmail')">Gmail 보내기</button></div></div>`).join('')}</div><div class="banner">${esc(ieumModeNotice())}</div><hr><h3>초대 코드로 친구 추가</h3><input class="input" id="inviteCode" placeholder="IEUM-... 초대 코드를 붙여넣으세요"><button class="btn" onclick="acceptInvite()">코드 확인 후 친구 추가</button><div class="smalltxt">${(typeof ieumFsReady==='function'&&ieumFsReady())?'초대 코드를 수락하면 양쪽 기기에 친구와 대화방이 자동으로 추가되고 채팅이 실시간으로 동기화됩니다.':'초대 코드는 친구를 이 기기의 인연 목록에 추가합니다. 서버가 연결되기 전에는 초대한 사람의 기기에 자동 동기화되지 않습니다.'}</div>`)}
+function addContact(){if(!S.groups.length){S.groups.push({id:'g_people',name:'소중한 사람들',emoji:'💚',members:[]});save()}openModal(`<h2>새 인연 추가</h2><label>이름<input class="input" id="newName" placeholder="이름"></label><label>관계 그룹<select id="newGroupSel">${S.groups.map(g=>`<option value="${g.id}">${g.name}</option>`).join('')}</select></label><label>연락 주기<select id="newCycle"><option value="7">1주</option><option value="14">2주</option><option value="30" selected>1개월</option><option value="90">3개월</option></select></label><div class="actions"><button class="btn" onclick="createContact()">인연 저장</button></div>`)}function createContact(){let n=document.getElementById('newName').value.trim();if(!n)return alert('이름을 입력해주세요.');let id='u_'+Math.random().toString(36).slice(2,9),gid=document.getElementById('newGroupSel').value;S.users.push({id,name:n,emoji:'🧑🏻',role:group(gid).name});S.contacts.push({id,last:S.testDate,cycle:Number(document.getElementById('newCycle').value),meet:S.testDate,notes:'',interest:'',groupIds:[gid]});group(gid).members.push(id);save();closeModal();render()}function groupView(id){let g=group(id);openModal(`<h2>${g.emoji} ${g.name}</h2><div class="list">${g.members.map(id=>`<div class="person" onclick="detail('${id}')">${avatar(id)}<strong>${user(id).name}</strong></div>`).join('')}</div><div class="actions"><button class="btn" onclick="addToGroup('${id}')">＋ 인연 추가</button><button class="btn line" onclick="renameGroup('${id}')">그룹 이름 수정</button></div>`)}function newGroup(){let n=prompt('새 그룹 이름');if(!n)return;let g={id:'g_'+Math.random().toString(36).slice(2,8),name:n,emoji:'💚',members:[]};S.groups.push(g);save();render();alert('그룹을 만들었어요.')}function addToGroup(gid){let options=S.contacts.map(c=>c.id).join(',');let n=prompt('추가할 인연 이름을 입력하세요:\n'+S.contacts.map(c=>user(c.id).name).join(', '));let c=S.contacts.find(c=>user(c.id).name===n);if(!c)return;toggleGroup(c.id,gid);groupView(gid)}function renameGroup(id){let n=prompt('그룹 이름',group(id).name);if(n){group(id).name=n;save();closeModal();render()}}function moments(){let groups=['all',...S.groups.map(g=>g.id)];let board='';try{board=ieumDailyBoard()}catch(e){console.warn('IEUM daily board',e)}return board+`<section class="section dailyFeedSec"><div class="between"><div><h2 style="margin:0 0 2px">인연들의 오늘</h2><div class="smalltxt">선택한 인연과만 나누는 비공개 일상</div></div><button class="btn" onclick="newPost()">＋ 일상 올리기</button></div><div class="tabs">${groups.map(g=>`<button class="${g==='all'?'on':''}" onclick="filterPosts('${g}',this)">${g==='all'?'전체':group(g).emoji+' '+group(g).name}</button>`).join('')}</div><div class="feed" id="feed">${S.posts.map(postCard).join('')}</div></section>`}function filterPosts(g,b){document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('on'));b.classList.add('on');document.getElementById('feed').innerHTML=S.posts.filter(p=>g==='all'||p.groupId===g).map(postCard).join('')||'<div class="card">이 공간에 아직 게시물이 없어요.</div>'}function newPost(){openModal(`<h2>오늘의 일상</h2><label>사진<input class="input" type="file" id="photoInput" accept="image/*"></label><label>짧은 이야기<textarea id="postText" placeholder="오늘 어떤 하루였나요?"></textarea></label><label>공유할 공간<select id="postGroup">${S.groups.map(g=>`<option value="${g.id}">${g.emoji} ${g.name}</option>`).join('')}<option value="private">나만 보기</option></select></label><div class="actions"><button class="btn" onclick="publish()">공유하기</button></div><div class="smalltxt">사진은 이 브라우저에만 저장되며 선택한 그룹 구성원에게만 표시됩니다.</div>`)}function publish(){let text=document.getElementById('postText').value.trim();if(!text)return alert('이야기를 한 줄 적어주세요.');let p={id:'p_'+Date.now(),user:S.currentUser,groupId:document.getElementById('postGroup').value,text,img:'',date:S.testDate,likes:0,comments:[]};let f=document.getElementById('photoInput').files[0];let done=()=>{S.posts.unshift(p);save();log('일상 게시물 생성');closeModal();render()};if(f){let rd=new FileReader;rd.onload=()=>{p.img=rd.result;done()};rd.readAsDataURL(f)}else done()}function like(id){let p=S.posts.find(p=>p.id===id);p.likes++;save();render()}function comment(id){let n=prompt('댓글을 입력하세요');if(!n)return;S.posts.find(p=>p.id===id).comments.push({user:S.currentUser,text:n});save();render()}let activeChat='c_min';function chat(){if(!S.messages.length)return `<div class="card"><h2>아직 대화가 없어요</h2><p class="smalltxt">친구를 추가하면 대화를 이어갈 수 있어요.</p><button class="btn" onclick="invites()">친구 초대하기</button></div>`;return `<div class="chatlayout"><div class="card chatlist">${S.messages.map(c=>`<div class="chatrow" onclick="selectChat('${c.id}')">${avatar(c.with)}<div><strong>${user(c.with).name}</strong><div class="tiny">${c.msgs.at(-1)?.[1]||'대화를 시작해보세요'}</div></div></div>`).join('')}</div><div class="card chatbox"><div class="between"><strong id="chatName">${user(S.messages.find(x=>x.id===activeChat)?.with||'u_min').name}</strong><button class="pill" onclick="analyzeChat()">✦ AI 분석</button></div><div class="messages" id="messages"></div><div id="ieumTopicBar" class="topicbar"></div><div class="compose"><input class="input" id="chatInput" placeholder="메시지 입력" onkeydown="if(event.key==='Enter')sendMsg()"><button class="btn" onclick="sendMsg()">보내기</button></div><div id="aiHint"></div></div></div>`}function active(){return S.messages.find(c=>c.id===activeChat)||S.messages[0]}function fillMessages(){let box=document.getElementById('messages');if(!box)return;document.getElementById('chatName').textContent=user(active().with).name;box.innerHTML=active().msgs.map(m=>`<div class="bubble ${m[0]===S.currentUser?'mine':''}">${esc(m[1])}</div>`).join('');box.scrollTop=box.scrollHeight;try{ieumUpdateTopicBar()}catch(e){console.warn('IEUM topic bar',e)}}function selectChat(id){activeChat=id;fillMessages()}function openChat(id){let c=S.messages.find(c=>c.with===id);if(!c){c={id:'c_'+id,with:id,msgs:[]};S.messages.unshift(c)}activeChat=c.id;closeModal();go('chat');setTimeout(fillMessages,0)}function sendMsg(){let x=document.getElementById('chatInput').value.trim();if(!x)return;let c=active();if(!c)return;c.msgs.push([S.currentUser,x]);document.getElementById('chatInput').value='';save();fillMessages();log('메시지 전송');try{ieumFsSend(c,x)}catch(e){}}function analyzeText(text,id){if(!S.settings.ai||!S.settings.aiConsent)return {blocked:true};let uni=/대학교|대학|MT|새내기|졸업|동아리|가평/.test(text),school=/고등학교|수능|담임|반 친구/.test(text);let memories=[];let trip=/(부산|여행|갔을 때|작년 여름|여름에)/.test(text);if(trip)memories.push({title:/부산/.test(text)?'부산 여행':'함께한 여행',text:'대화에서 함께한 경험으로 추출했어요',date:S.testDate,user:id});return {group:uni?'대학교 동창':school?'고등학교 친구':'친한 친구',confidence:uni||school?'높음':'확인 필요',memory:memories,reason:'대화 맥락에 함께한 장소와 학창 시절 경험이 담겨 있어요.'}}function analyzeChat(){let c=active(),text=c.msgs.map(m=>m[1]).join(' '),res=analyzeText(text,c.with);if(res.blocked){document.getElementById('aiHint').innerHTML='<div class="banner">AI 분석이 꺼져 있거나 참여자 동의가 없어 분석하지 않았어요.</div>';return}let g=S.groups.find(x=>x.name===res.group);document.getElementById('aiHint').innerHTML=`<div class="banner"><strong>🐶 이음 AI · 강아지가 살며시 물고 온 제안</strong><br>${user(c.with).name}님과 ${res.group} 시절의 추억을 나누고 있네요. ${res.reason}<div class="actions"><button class="btn small" onclick="acceptAI('${c.with}','${g?.id||''}','${res.group}',${JSON.stringify(JSON.stringify(res.memory))})">그룹에 추가</button><button class="btn line small" onclick="dismissAI()">나중에</button><button class="btn line small" onclick="dismissAI(true)">다시 제안하지 않기</button></div><div class="smalltxt">관계는 자동 확정되지 않으며 승인 후에만 저장됩니다.</div></div>`;log(`AI 채팅 분석: ${user(c.with).name} · ${res.group}`)}function dismissAI(never){document.getElementById('aiHint').innerHTML='';if(never)log('AI 분류 다시 제안하지 않기 설정')}function acceptAI(id,gid,name,memoryJSON){let m=JSON.parse(memoryJSON);if(!gid){let g={id:'g_'+Date.now(),name,emoji:'🌿',members:[]};S.groups.push(g);gid=g.id}if(!contact(id)){S.contacts.push({id,last:S.testDate,cycle:30,meet:S.testDate,notes:'',interest:'',groupIds:[]})}let c=contact(id),g=group(gid);if(!c.groupIds.includes(gid))c.groupIds.push(gid);if(!g.members.includes(id))g.members.push(id);m.forEach(x=>{let mm={...x,id:'m_'+Date.now()+'_'+Math.random().toString(36).slice(2,5)};S.memories.unshift(mm);try{ieumFsSaveMemory(mm)}catch(e){}});save();log(`${user(id).name}을 ${name} 그룹에 추가`);document.getElementById('aiHint').innerHTML='<div class="banner">저장했어요. 인연 목록과 추억에 반영했습니다.</div>';render()}function memories(){return `<div class="between"><div class="smalltxt">인연과 함께한 순간을 모아두어요.</div><button class="btn" onclick="newMemory()">＋ 추억 추가</button></div><div class="tabs"><button class="on">전체 타임라인</button><button onclick="showMap()">인연별 보기</button></div><div class="memories">${S.memories.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(m=>`<div class="memory"><div class="between"><strong>${esc(m.title)}</strong><span class="tiny">${fmt(m.date)}</span></div><div class="tiny">${contact(m.user)?user(m.user).name+'와 함께':'나만의 기록'}</div><p>${esc(m.text)}</p>${contact(m.user)?`<button class="pill" onclick="detail('${m.user}')">인연 보기</button>`:''}</div>`).join('')}</div>`}function newMemory(){openModal(`<h2>함께한 추억 저장</h2><input class="input" id="memTitle" placeholder="추억 제목"><input class="input" id="memDate" type="date" value="${S.testDate}"><select id="memUser">${S.contacts.map(c=>`<option value="${c.id}">${user(c.id).name}</option>`).join('')}</select><textarea id="memText" placeholder="기억하고 싶은 순간"></textarea><button class="btn" onclick="saveMemory()">추억 저장</button>`)}function saveMemory(){let title=document.getElementById('memTitle').value.trim();if(!title)return alert('제목을 입력해주세요.');let item={id:'m_'+Date.now(),title,date:document.getElementById('memDate').value,user:document.getElementById('memUser').value,text:document.getElementById('memText').value};S.memories.unshift(item);save();try{ieumFsSaveMemory(item)}catch(e){}closeModal();render()}function contactDone(id){let c=contact(id);c.last=S.testDate;save();log(`${user(id).name} 연락 완료 기록`);render()}function call(id){log(`${user(id).name} 전화하기 선택`);alert('프로토타입에서는 전화 연결을 시뮬레이션합니다. 실제 전화는 걸리지 않았어요.')}function profile(){openModal(`<h2>내 프로필 · 설정</h2><div class="person">${avatar(S.currentUser)}<strong>${user(S.currentUser).name}</strong></div><div class="actions"><label><input type="checkbox" ${S.settings.ai?'checked':''} onchange="S.settings.ai=this.checked;save()"> AI 분석 사용</label><label><input type="checkbox" ${S.settings.aiConsent?'checked':''} onchange="S.settings.aiConsent=this.checked;save()"> 채팅 참여자 분석 동의(테스트)</label><label><input type="checkbox" ${S.settings.simple?'checked':''} onchange="S.settings.simple=this.checked;document.body.style.zoom=this.checked?'1.08':'1';save()"> 간편 모드 · 큰 글씨</label></div><div class="banner">${(typeof ieumFsReady==='function'&&ieumFsReady())?'프로필·친구 관계·채팅·추억·일상 보드·테마 설정이 계정을 따라 Firebase에 동기화됩니다. 비밀번호는 Firebase Authentication이 암호화해 보관하며, 이 앱은 비밀번호를 어디에도 저장하지 않습니다.':'오프라인 상태예요. 연결되면 계정 데이터를 클라우드와 동기화합니다.'}</div><button class="btn line" onclick="subscription()">구독 관리</button> <button class="btn line" onclick="invites()">친구 초대</button> <button class="btn line" onclick="logout()">로그아웃</button>`)}function subscription(){openModal(`<h2>이음 멤버십</h2><div class="card"><strong>인연 멤버십</strong><p>첫 3개월 무료 · 이후 월 2,030원/인</p><div class="tiny">함께 가입한 친구: ${S.subscription.partner?user(S.subscription.partner).name:'아직 연결된 친구 없음'}</div><div class="tiny">체험 종료: ${fmt(S.subscription.end)}</div><div class="badge">${S.testDate>=S.subscription.end?'무료 체험 종료':'체험 '+Math.max(0,days(S.testDate,S.subscription.end))+'일 남음'}</div></div><div class="actions"><button class="btn" onclick="mockPay(true)">모의 결제 성공</button><button class="btn line" onclick="mockPay(false)">모의 결제 실패</button><button class="btn line" onclick="cancelSub()">구독 해지</button></div><p class="smalltxt">실제 결제가 발생하지 않습니다.</p>`)}function mockPay(ok){S.subscription.status=ok?'유료 구독':'결제 실패';S.subscription.plan=ok?'pair':'trial';save();log(ok?'모의 결제 성공':'모의 결제 실패');subscription()}function cancelSub(){S.subscription.status='해지 예약';save();log('구독 해지 시뮬레이션');subscription()}function invites(){openModal(`<h2>친구 초대</h2><div class="card"><div>남은 초대장 <strong>${Math.max(0,3-S.invitations.length)}</strong> / 3</div><p>“${user(S.currentUser).name}님이 당신과의 인연을 오래 이어가고 싶어 합니다.”</p><div class="actions"><button class="btn" onclick="makeInvite()">초대 코드 만들기</button></div><label class="smalltxt">공개 웹 앱 주소 <input class="input" id="inviteBaseUrl" placeholder="https://내-서비스-주소" value="${esc(S.settings.inviteBaseUrl||'')}"></label><button class="pill" onclick="saveInviteBase()">웹 주소 저장</button><div class="smalltxt">웹 주소가 없으면 코드를 카톡·이메일로 보내세요. 다른 기기에서 쓸 수 있는 링크를 만들려면 앱이 공개된 웹 주소에 배포되어 있어야 합니다.</div></div><div class="list" style="margin-top:12px">${S.invitations.map((x,i)=>`<div class="person" style="display:block"><div class="between"><div><strong>초대 코드</strong><div class="tiny">${x.status} · ${fmt(x.created||S.testDate)}</div></div><code style="font-size:11px;word-break:break-all">${esc(x.code)}</code></div><div class="actions"><button class="pill" onclick="copyInvite(${JSON.stringify(x.code)})">코드 복사</button><button class="pill" onclick="inviteAction(${i},'link')">초대 링크 복사</button><button class="pill" onclick="inviteAction(${i},'share')">${ieumKakaoInit().ready?'카카오톡 공유':'카카오톡·공유'}</button><button class="pill" onclick="inviteAction(${i},'emailcopy')">이메일 문구 복사</button><button class="pill" onclick="inviteAction(${i},'email')">기본 이메일 앱</button><button class="pill" onclick="inviteAction(${i},'gmail')">Gmail 보내기</button></div></div>`).join('')}</div><div class="banner">${esc(ieumModeNotice())}</div><hr><h3>초대 코드로 친구 추가</h3><input class="input" id="inviteCode" placeholder="IEUM-... 초대 코드를 붙여넣으세요"><button class="btn" onclick="acceptInvite()">코드 확인 후 친구 추가</button><div class="smalltxt">${(typeof ieumFsReady==='function'&&ieumFsReady())?'초대 코드를 수락하면 양쪽 기기에 친구와 대화방이 자동으로 추가되고 채팅이 실시간으로 동기화됩니다.':'초대 코드는 친구를 이 기기의 인연 목록에 추가합니다. 서버가 연결되기 전에는 초대한 사람의 기기에 자동 동기화되지 않습니다.'}</div>`)}
 function invitePayload(code){try{let z=String(code||'').trim().split('-');if(z.length<3||z[0]!=='IEUM')return null;let b=z.slice(2).join('-').replace(/-/g,'+').replace(/_/g,'/');let json=decodeURIComponent(escape(atob(b)));let x=JSON.parse(json);return x&&x.id&&x.name?x:null}catch{return null}}
 function makeInvite(){if(S.invitations.length>=3){alert('사용 가능한 초대장을 모두 보냈어요.');return}let nonce=Math.random().toString(36).slice(2,8).toUpperCase(),payload={id:S.currentUser,name:user(S.currentUser).name,nonce},b=btoa(unescape(encodeURIComponent(JSON.stringify(payload)))).replace(/=/g,'').replace(/\+/g,'-').replace(/\//g,'_'),code='IEUM-'+nonce+'-'+b;S.invitations.push({code,status:'보낼 준비 완료',user:S.currentUser,created:S.testDate});save();invites()}
 function inviteUrl(code){let base=(S.settings.inviteBaseUrl||((location.protocol==='http:'||location.protocol==='https:')?location.href.split('?')[0].split('#')[0]:'')).trim();if(!base)return '';try{let u=new URL(base);if(!/^https?:$/.test(u.protocol))return '';u.searchParams.set('invite',code);return u.toString()}catch{return ''}}
@@ -746,7 +926,7 @@ async function copyText(text){try{await navigator.clipboard.writeText(text);retu
 async function inviteAction(index,method){let x=S.invitations[index],url=inviteUrl(x.code),name=user(S.currentUser).name,msg=`${name}님이 당신과의 인연을 오래 이어가고 싶어 합니다. 이음에서 함께 시작해요.`,full=msg+'\n초대 코드: '+x.code+(url?'\n가입 링크: '+url:'\n가입 후 초대 코드 입력란에 코드를 붙여넣어 주세요.');if(method==='share'&&ieumKakaoShareInvite({title:'이음 초대장',description:msg+'\n초대 코드: '+x.code,url:url}).shared)return;if(method==='link'){if(!url){await copyText(x.code);alert('공개 웹 주소가 설정되지 않아 링크를 만들 수 없어요. 초대 코드만 복사했습니다. 공개 웹 주소를 저장하면 가입 링크를 만들 수 있어요.');return}await copyText(url);alert('가입 링크를 복사했어요.');return}if(method==='emailcopy'){await copyText(full);alert('이메일 제목과 초대 문구, 코드를 복사했어요. 메일 작성창에 붙여넣어 보내세요.');return}if(method==='gmail'){ieumGmailInviteModal(index);return}if(method==='email'){let a=document.createElement('a');a.href='mailto:?subject='+encodeURIComponent('이음 초대장')+'&body='+encodeURIComponent(full);a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove();await copyText(full);alert('메일 앱을 열도록 요청했어요. 열리지 않으면 초대 내용도 복사되어 있으니 Gmail에 붙여넣어 보내세요.');return}try{if(navigator.share)await navigator.share({title:'이음 초대장',text:full,url:url||undefined});else{await copyText(full);alert('초대 문구와 코드를 복사했어요. 카카오톡 대화에 붙여넣어 보내세요.')}}catch(e){if(e.name!=='AbortError'){await copyText(full);alert('공유 메뉴를 열지 못했어요. 초대 문구와 코드를 복사했습니다.')}}}
 function copyInvite(code){copyText(code).then(()=>alert('초대 코드를 복사했어요.'))}
 function acceptInvite(){let raw=document.getElementById('inviteCode').value.trim(),x=invitePayload(raw);if(!x)return alert('초대 코드가 올바르지 않아요. 초대장에 있는 IEUM- 코드 전체를 붙여넣어 주세요.');acceptLinkInvite(x.id,x.name)}
-function admin(){return `<div class="admin"><div class="between"><h2>테스트 패널 <span class="tiny">v0.1.0</span></h2><button class="close" onclick="closeAdmin()">×</button></div><div class="smalltxt">가상 상태만 변경됩니다.</div><h3>사용자 관점</h3><select id="userSelect" onchange="S.currentUser=this.value;save();render()">${S.users.map(u=>`<option value="${u.id}" ${u.id===S.currentUser?'selected':''}>${u.name} · ${u.role}</option>`).join('')}</select><h3>테스트 날짜 <span class="tiny">${S.testDate}</span></h3><input type="date" class="input" value="${S.testDate}" onchange="setDate(this.value)"><div class="adminrow">${[['오늘',0],['1일 후',1],['7일 후',7],['1개월 후',30],['3개월 후',90],['입학 시즌','03-10'],['어버이날','05-08'],['스승의 날','05-15'],['연말','12-24']].map(([n,d])=>`<button class="pill" onclick="setQuick('${d}')">${n}</button>`).join('')}</div><h3>AI 테스트</h3><textarea id="adminText" placeholder="분석할 대화를 붙여넣거나 직접 작성하세요"></textarea><div class="adminrow"><button class="btn small" onclick="testAI('relation')">인연 분석</button><button class="btn small" onclick="testAI('memory')">추억 분석</button><button class="btn soft small" onclick="generateRec()">연락 추천</button></div><div id="adminResult" class="smalltxt"></div><h3>가입·구독</h3><div class="adminrow"><button class="pill" onclick="invites()">초대 관리</button><button class="pill" onclick="subscription()">구독 모드</button><button class="pill" onclick="expireTrial()">체험 종료</button></div><h3>데이터 관리</h3><div class="adminrow"><button class="pill" onclick="exportData()">JSON 내보내기</button><button class="pill" onclick="document.getElementById('importFile').click()">JSON 불러오기</button><input id="importFile" type="file" accept="application/json" class="hidden" onchange="importData(this)"><button class="pill" onclick="sampleData()">가상 인물 추가 안 함</button></div><div class="adminrow"><button class="pill" onclick="clearPosts()">게시물 초기화</button><button class="pill" onclick="clearChats()">채팅 초기화</button><button class="pill" onclick="resetAll()">전체 초기화</button></div><h3>현재 상태</h3><div class="smalltxt">사용자: ${user(S.currentUser).name} · 날짜: ${S.testDate}<br>가입: 초대/동반 테스트 · 구독: ${S.subscription.status}<br>AI: ${S.settings.ai?'사용':'해제'} / 동의 ${S.settings.aiConsent?'있음':'없음'}</div><div class="log">${S.logs.slice(0,8).map(esc).join('<br>')||'아직 기록 없음'}</div></div>`}function openAdmin(){document.getElementById('adminroot').innerHTML=admin();applyEditOverrides()}function closeAdmin(){document.getElementById('adminroot').innerHTML=''}function setDate(d){S.testDate=d;save();render();openAdmin()}function setQuick(v){let d=typeof v==='number'?offset(new Date().toISOString().slice(0,10),v):S.testDate.slice(0,4)+'-'+v;S.testDate=d;save();render();openAdmin()}function testAI(t){let txt=document.getElementById('adminText').value;if(!txt)return alert('분석할 내용을 입력해주세요.');let r=analyzeText(txt,active().with);document.getElementById('adminResult').innerHTML=r.blocked?'분석 차단: AI 사용 또는 동의를 확인하세요.':t==='memory'?`추억 후보: ${r.memory.map(m=>m.title).join(', ')||'대화에서 추억 후보를 찾지 못했어요.'} <button class="pill" onclick="saveAnalyzedMemory()">저장</button>`:`관계 제안: ${r.group} · 확신도 ${r.confidence}<br>${r.reason} <button class="pill" onclick="acceptAI('${active().with}','${S.groups.find(g=>g.name===r.group)?.id||''}','${r.group}','[]')">수락</button> <button class="pill" onclick="document.getElementById('adminResult').innerHTML='제안을 거절했어요.'">거절</button>`;log(`관리자 AI ${t} 분석 실행`)}function saveAnalyzedMemory(){let text=document.getElementById('adminText').value;let r=analyzeText(text,active().with);S.memories.unshift(...r.memory.map(x=>({...x,id:'m_'+Date.now()})));save();document.getElementById('adminResult').textContent='추억 저장 완료'}function generateRec(){let ids=recs();document.getElementById('adminResult').innerHTML='추천: '+ids.map(id=>user(id).name).join(', ')+' · 날짜 및 연락 주기를 반영했어요.';log('테스트 연락 추천 생성')}function expireTrial(){S.testDate=S.subscription.end;save();render();openAdmin();log('무료 체험 종료 시점으로 이동')}function exportData(){let b=new Blob([JSON.stringify(S,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='ieum-test-data.json';a.click();URL.revokeObjectURL(a.href)}function importData(input){let f=input.files[0];if(!f)return;let r=new FileReader;r.onload=()=>{try{let x=JSON.parse(r.result);if(!x.users||!x.groups)throw 0;S=x;save();render();openAdmin();alert('데이터를 불러왔어요.')}catch{alert('이음 JSON 파일을 확인해주세요.')}};r.readAsText(f)}function clearPosts(){if(confirm('게시물과 댓글을 초기화할까요?')){S.posts=[];save();render();openAdmin()}}function clearChats(){if(confirm('채팅 내용을 초기화할까요?')){S.messages.forEach(c=>c.msgs=[]);save();render();openAdmin()}}function resetAll(){if(confirm('이 계정의 인연, 게시물, 채팅, 추억 데이터를 모두 지울까요?')){S=blankState();S.currentUser=localStorage.getItem('inyeon-session-v1')||'';ensureAccountUser(S.currentUser);save();render();openAdmin()}}function sampleData(){alert('가상 인물 데이터는 비활성화되어 있어요. 실제 계정으로 친구를 초대해 추가하세요.')}function openModal(html){document.getElementById('modalroot').innerHTML=`<div class="modalback" onclick="if(event.target===this)closeModal()"><div class="modal">${html}</div></div>`;applyEditOverrides()}function closeModal(){document.getElementById('modalroot').innerHTML=''}function esc(x){return String(x||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}/* ============================================================
+function admin(){return `<div class="admin"><div class="between"><h2>테스트 패널 <span class="tiny">v0.1.0</span></h2><button class="close" onclick="closeAdmin()">×</button></div><div class="smalltxt">가상 상태만 변경됩니다.</div><h3>사용자 관점</h3><select id="userSelect" onchange="S.currentUser=this.value;save();render()">${S.users.map(u=>`<option value="${u.id}" ${u.id===S.currentUser?'selected':''}>${u.name} · ${u.role}</option>`).join('')}</select><h3>테스트 날짜 <span class="tiny">${S.testDate}</span></h3><input type="date" class="input" value="${S.testDate}" onchange="setDate(this.value)"><div class="adminrow">${[['오늘',0],['1일 후',1],['7일 후',7],['1개월 후',30],['3개월 후',90],['입학 시즌','03-10'],['어버이날','05-08'],['스승의 날','05-15'],['연말','12-24']].map(([n,d])=>`<button class="pill" onclick="setQuick('${d}')">${n}</button>`).join('')}</div><h3>AI 테스트</h3><textarea id="adminText" placeholder="분석할 대화를 붙여넣거나 직접 작성하세요"></textarea><div class="adminrow"><button class="btn small" onclick="testAI('relation')">인연 분석</button><button class="btn small" onclick="testAI('memory')">추억 분석</button><button class="btn soft small" onclick="generateRec()">연락 추천</button></div><div id="adminResult" class="smalltxt"></div><h3>가입·구독</h3><div class="adminrow"><button class="pill" onclick="invites()">초대 관리</button><button class="pill" onclick="subscription()">구독 모드</button><button class="pill" onclick="expireTrial()">체험 종료</button></div><h3>데이터 관리</h3><div class="adminrow"><button class="pill" onclick="exportData()">JSON 내보내기</button><button class="pill" onclick="document.getElementById('importFile').click()">JSON 불러오기</button><input id="importFile" type="file" accept="application/json" class="hidden" onchange="importData(this)"><button class="pill" onclick="sampleData()">가상 인물 추가 안 함</button></div><div class="adminrow"><button class="pill" onclick="clearPosts()">게시물 초기화</button><button class="pill" onclick="clearChats()">채팅 초기화</button><button class="pill" onclick="resetAll()">전체 초기화</button></div><h3>현재 상태</h3><div class="smalltxt">사용자: ${user(S.currentUser).name} · 날짜: ${S.testDate}<br>가입: 초대/동반 테스트 · 구독: ${S.subscription.status}<br>AI: ${S.settings.ai?'사용':'해제'} / 동의 ${S.settings.aiConsent?'있음':'없음'}</div><div class="log">${S.logs.slice(0,8).map(esc).join('<br>')||'아직 기록 없음'}</div></div>`}function openAdmin(){document.getElementById('adminroot').innerHTML=admin();applyEditOverrides()}function closeAdmin(){document.getElementById('adminroot').innerHTML=''}function setDate(d){S.testDate=d;save();render();openAdmin()}function setQuick(v){let d=typeof v==='number'?offset(new Date().toISOString().slice(0,10),v):S.testDate.slice(0,4)+'-'+v;S.testDate=d;save();render();openAdmin()}function testAI(t){let txt=document.getElementById('adminText').value;if(!txt)return alert('분석할 내용을 입력해주세요.');let r=analyzeText(txt,active().with);document.getElementById('adminResult').innerHTML=r.blocked?'분석 차단: AI 사용 또는 동의를 확인하세요.':t==='memory'?`추억 후보: ${r.memory.map(m=>m.title).join(', ')||'대화에서 추억 후보를 찾지 못했어요.'} <button class="pill" onclick="saveAnalyzedMemory()">저장</button>`:`관계 제안: ${r.group} · 확신도 ${r.confidence}<br>${r.reason} <button class="pill" onclick="acceptAI('${active().with}','${S.groups.find(g=>g.name===r.group)?.id||''}','${r.group}','[]')">수락</button> <button class="pill" onclick="document.getElementById('adminResult').innerHTML='제안을 거절했어요.'">거절</button>`;log(`관리자 AI ${t} 분석 실행`)}function saveAnalyzedMemory(){let text=document.getElementById('adminText').value;let r=analyzeText(text,active().with);let made=r.memory.map(x=>({...x,id:'m_'+Date.now()+'_'+Math.random().toString(36).slice(2,5)}));S.memories.unshift(...made);save();made.forEach(function(mm){try{ieumFsSaveMemory(mm)}catch(e){}});document.getElementById('adminResult').textContent='추억 저장 완료'}function generateRec(){let ids=recs();document.getElementById('adminResult').innerHTML='추천: '+ids.map(id=>user(id).name).join(', ')+' · 날짜 및 연락 주기를 반영했어요.';log('테스트 연락 추천 생성')}function expireTrial(){S.testDate=S.subscription.end;save();render();openAdmin();log('무료 체험 종료 시점으로 이동')}function exportData(){let b=new Blob([JSON.stringify(S,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='ieum-test-data.json';a.click();URL.revokeObjectURL(a.href)}function importData(input){let f=input.files[0];if(!f)return;let r=new FileReader;r.onload=()=>{try{let x=JSON.parse(r.result);if(!x.users||!x.groups)throw 0;S=x;save();render();openAdmin();alert('데이터를 불러왔어요.')}catch{alert('이음 JSON 파일을 확인해주세요.')}};r.readAsText(f)}function clearPosts(){if(confirm('게시물과 댓글을 초기화할까요?')){S.posts=[];save();render();openAdmin()}}function clearChats(){if(confirm('채팅 내용을 초기화할까요?')){S.messages.forEach(c=>c.msgs=[]);save();render();openAdmin()}}function resetAll(){if(confirm('이 계정의 인연, 게시물, 채팅, 추억 데이터를 모두 지울까요?')){var u=ieumAuthUser();S=blankState();S.currentUser=u?u.uid:'';ensureAccountUser(u||S.currentUser);save();render();openAdmin()}}function sampleData(){alert('가상 인물 데이터는 비활성화되어 있어요. 실제 계정으로 친구를 초대해 추가하세요.')}function openModal(html){document.getElementById('modalroot').innerHTML=`<div class="modalback" onclick="if(event.target===this)closeModal()"><div class="modal">${html}</div></div>`;applyEditOverrides()}function closeModal(){document.getElementById('modalroot').innerHTML=''}function esc(x){return String(x||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}/* ============================================================
    IEUM 외부 연동 (2번 카카오 JS SDK · 3번 Google OAuth/Gmail)
    - 설정값은 이 스크립트 맨 위의 window.IEUM_INTEGRATIONS 하나만 채우면 된다.
    - 여기에는 공개 가능한 키(JavaScript 키, OAuth 2.0 웹 클라이언트 ID)만 둔다.
@@ -827,7 +1007,7 @@ function ieumKakaoHandleRedirect(){
     : '카카오 인가 코드를 받았어요. 하지만 인가 코드를 액세스 토큰으로 바꾸고 카카오 회원 정보를 확인하는 일은 서버에서 해야 해요. 정적 GitHub Pages에는 서버가 없어서 이음 로그인은 아직 완료되지 않았어요. (REST API 키를 가진 OAuth 처리 서버가 필요합니다. 이 버튼으로 로그인 성공을 가장하지 않습니다.)';
   let authVisible=document.getElementById('authroot')&&document.getElementById('authroot').innerHTML.trim();
   if(authVisible){renderAuth('login',notice);return}
-  openModal(`<h2>카카오 로그인 결과</h2><div class="banner">${notice}</div><p class="smalltxt">연동 전에도 이음 아이디로 가입하거나 로그인할 수 있습니다.</p><button class="btn" onclick="closeModal()">확인</button>`);
+  openModal(`<h2>카카오 로그인 결과</h2><div class="banner">${notice}</div><p class="smalltxt">연동 전에도 이메일 계정으로 가입하거나 로그인할 수 있습니다.</p><button class="btn" onclick="closeModal()">확인</button>`);
 }
 
 /* ---------- Google Identity Services (OAuth 2.0 토큰 모델) ---------- */
@@ -1048,7 +1228,7 @@ async function ieumGmailSendFromModal(index){
    - ieum_chats/{sortedPairId}/messages/{id}: { from, to, text, date, ts }
    - SDK/CDN 로드 실패·오프라인이어도 기존 localStorage 앱은 그대로 동작한다.
    ============================================================ */
-var ieumFs={app:null,db:null,ready:false,uid:null,unsubFriends:null,unsubChats:{},failed:false};
+var ieumFs={app:null,db:null,ready:false,uid:null,unsubFriends:null,unsubChats:{},unsubMemories:null,unsubSettings:null,failed:false};
 function ieumFsConfig(){try{var c=ieumCfg().firebaseConfig||{};return (c&&c.projectId&&c.apiKey)?c:null}catch(e){return null}}
 function ieumFsReady(){return !!(ieumFs.ready&&ieumFs.db)}
 function ieumFsInit(){
@@ -1074,16 +1254,145 @@ function ieumFsUpsertMe(){
 }
 function ieumFsStopAll(){
   try{if(ieumFs.unsubFriends){ieumFs.unsubFriends();ieumFs.unsubFriends=null}}catch(e){}
+  try{if(ieumFs.unsubMemories){ieumFs.unsubMemories();ieumFs.unsubMemories=null}}catch(e){}
+  try{if(ieumFs.unsubSettings){ieumFs.unsubSettings();ieumFs.unsubSettings=null}}catch(e){}
   try{Object.keys(ieumFs.unsubChats).forEach(function(k){try{ieumFs.unsubChats[k]()}catch(e){}})}catch(e){}
   ieumFs.unsubChats={};ieumFs.uid=null;
 }
 function ieumFsOnAuth(){
   if(!S||!S.currentUser)return;
   if(!ieumFsInit()||!ieumFsReady())return;
+  var au=ieumAuthUser();
+  if(au&&au.uid&&au.uid!==S.currentUser)return;
   if(ieumFs.uid!==S.currentUser){ieumFsStopAll();ieumFs.uid=S.currentUser}
   ieumFsUpsertMe();
   ieumFsListenFriends();
   (S.contacts||[]).forEach(function(c){if(c&&c.id)ieumFsListenChat(c.id)});
+  ieumFsListenMemories();
+  ieumFsListenSettings();
+}
+/* ---------- 3) 계정 따라 동기화: 추억/일상 보드(ieum_memories/{uid}/items) ----------
+   - 문서 필드: title, date, text, kind(photo|letter), with, user, emoji, tint, photoData(640px JPEG dataURL), updatedAt
+   - 사진은 640px JPEG(약 15~60KB)라 1MB 문서 제한에 여유가 있다. 700KB를 넘으면 사진을 빼고 엽서로 저장한다. */
+function ieumFsMemoryDocId(id){return String(id)}
+function ieumFsMemoryPayload(m){
+  var p={
+    title:String(m.title||''),
+    date:String(m.date||''),
+    text:String(m.text||''),
+    kind:(m.kind==='letter'?'letter':'photo'),
+    'with':String(m.with!==undefined&&m.with!==null&&m.with!==''?m.with:((m.user&&m.user!==S.currentUser)?m.user:'self')),
+    user:String(m.user||S.currentUser||''),
+    by:String(S.currentUser||''),
+    updatedAt:Date.now()
+  };
+  if(m.photoData)p.photoData=m.photoData;
+  if(typeof m.emoji==='string'&&m.emoji)p.emoji=m.emoji;
+  if(typeof m.tint==='number')p.tint=m.tint;
+  return p;
+}
+function ieumFsMemoryFromDoc(id,d){
+  var m={
+    id:String(id),
+    title:d.title||'',
+    date:d.date||'',
+    text:d.text||'',
+    kind:(d.kind==='letter'?'letter':'photo'),
+    'with':d['with']||'self',
+    user:d.user||d['with']||S.currentUser,
+    cloud:true
+  };
+  if(d.photoData)m.photoData=d.photoData;
+  if(typeof d.emoji==='string'&&d.emoji)m.emoji=d.emoji;
+  if(typeof d.tint==='number')m.tint=d.tint;
+  return m;
+}
+function ieumFsSaveMemory(m){
+  try{
+    if(!m||!m.id)return false;
+    if(!ieumFsReady()||!ieumFs.uid)return false;
+    var payload=ieumFsMemoryPayload(m);
+    var size=0; try{ size=JSON.stringify(payload).length; }catch(e){}
+    if(size>700*1024&&payload.photoData){
+      delete payload.photoData;
+      m.photoData='';
+      if(!m.emoji)m.emoji=ieumDailyPickEmoji(m.title||'');
+      if(typeof m.tint!=='number')m.tint=ieumDailyPickTint(m.title||'');
+      payload.emoji=m.emoji; payload.tint=m.tint;
+      try{save()}catch(e){}
+      try{alert('사진 용량이 700KB를 넘어 사진은 빼고 감성 엽서로 저장했어요.');}catch(e){}
+    }
+    ieumFs.db.collection('ieum_memories').doc(ieumFs.uid).collection('items').doc(ieumFsMemoryDocId(m.id)).set(payload,{merge:true}).catch(function(e){console.warn('IEUM memory 저장 실패',e)});
+    return true;
+  }catch(e){console.warn('IEUM memory 저장 예외',e);return false}
+}
+function ieumFsDeleteMemory(memoryId){
+  try{
+    if(!memoryId)return;
+    if(!ieumFsReady()||!ieumFs.uid)return;
+    ieumFs.db.collection('ieum_memories').doc(ieumFs.uid).collection('items').doc(ieumFsMemoryDocId(memoryId)).delete().catch(function(e){console.warn('IEUM memory 삭제 실패',e)});
+  }catch(e){console.warn('IEUM memory 삭제 예외',e)}
+}
+function ieumFsListenMemories(){
+  if(!ieumFsReady()||!S.currentUser)return;
+  try{if(ieumFs.unsubMemories){ieumFs.unsubMemories();ieumFs.unsubMemories=null}}catch(e){}
+  try{
+    ieumFs.unsubMemories=ieumFs.db.collection('ieum_memories').doc(S.currentUser).collection('items').onSnapshot(function(snap){
+      if(ieumFs.uid!==S.currentUser)return;
+      var changed=false;
+      if(!Array.isArray(S.memories))S.memories=[];
+      snap.docChanges().forEach(function(ch){
+        var id=ch.doc.id, d=ch.doc.data()||{};
+        var idx=-1;
+        for(var i=0;i<S.memories.length;i++){ if(S.memories[i]&&String(S.memories[i].id)===String(id)){ idx=i; break; } }
+        if(ch.type==='removed'){
+          if(idx>=0){ S.memories.splice(idx,1); changed=true; }
+          return;
+        }
+        var m=ieumFsMemoryFromDoc(id,d);
+        if(idx>=0){ S.memories[idx]=m; changed=true; }
+        else{ S.memories.unshift(m); changed=true; }
+      });
+      if(changed){
+        try{save()}catch(e){}
+        try{render()}catch(e){console.warn('IEUM memories refresh',e)}
+      }
+    },function(err){console.warn('IEUM memories 구독 오류',err)});
+  }catch(e){console.warn('IEUM memories 구독 실패',e)}
+}
+/* ---------- 3) 계정 따라 동기화: 가벼운 설정(ieum_settings/{uid}) : dailyTheme(tree|gallery), dailyFilter ---------- */
+function ieumFsPushSettings(){
+  try{
+    if(!ieumFsReady()||!ieumFs.uid||!S||!S.settings)return;
+    var data={updatedAt:Date.now()};
+    if(S.settings.dailyTheme==='tree'||S.settings.dailyTheme==='gallery')data.dailyTheme=S.settings.dailyTheme;
+    if(typeof S.settings.dailyFilter==='string'&&S.settings.dailyFilter)data.dailyFilter=S.settings.dailyFilter;
+    if(!data.dailyTheme&&!data.dailyFilter)return;
+    ieumFs.db.collection('ieum_settings').doc(ieumFs.uid).set(data,{merge:true}).catch(function(e){console.warn('IEUM settings 저장 실패',e)});
+  }catch(e){console.warn('IEUM settings 저장 예외',e)}
+}
+function ieumFsListenSettings(){
+  if(!ieumFsReady()||!S.currentUser)return;
+  try{if(ieumFs.unsubSettings){ieumFs.unsubSettings();ieumFs.unsubSettings=null}}catch(e){}
+  try{
+    ieumFs.unsubSettings=ieumFs.db.collection('ieum_settings').doc(S.currentUser).onSnapshot(function(doc){
+      if(ieumFs.uid!==S.currentUser)return;
+      if(!doc.exists){ ieumFsPushSettings(); return; }
+      var d=doc.data()||{};
+      var changed=false;
+      if(!S.settings)S.settings={};
+      if(d.dailyTheme==='tree'||d.dailyTheme==='gallery'){
+        if(S.settings.dailyTheme!==d.dailyTheme){ S.settings.dailyTheme=d.dailyTheme; try{localStorage.setItem('ieum-daily-theme',d.dailyTheme)}catch(e){} changed=true; }
+      }
+      if(typeof d.dailyFilter==='string'&&d.dailyFilter&&S.settings.dailyFilter!==d.dailyFilter){
+        S.settings.dailyFilter=d.dailyFilter; changed=true;
+      }
+      if(changed){
+        try{save()}catch(e){}
+        try{ if(S.tab==='moments')render(); }catch(e){}
+      }
+    },function(err){console.warn('IEUM settings 구독 오류',err)});
+  }catch(e){console.warn('IEUM settings 구독 실패',e)}
 }
 function ieumFsOtherProfile(d,otherId){
   var p=(d&&d.profiles&&d.profiles[otherId])||{};
@@ -1178,7 +1487,7 @@ function ieumFsSend(chatObj,text){
     if(!chatObj||!text)return;
     if(!ieumFsInit()||!ieumFsReady()||!S.currentUser)return;
     var other=chatObj.with;
-    if(!other||String(other).indexOf('acc_')!==0||String(S.currentUser).indexOf('acc_')!==0)return;
+    if(!other||!ieumFs.uid)return;
     if(!Array.isArray(chatObj.fsIds))chatObj.fsIds=[];
     var mid='m_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,8);
     chatObj.fsIds.push(mid);
@@ -1223,6 +1532,7 @@ function ieumDailySetTheme(t){
   t=t==='gallery'?'gallery':'tree';
   try{ if(!S.settings)S.settings={}; S.settings.dailyTheme=t; localStorage.setItem('ieum-daily-theme',t); }catch(e){}
   try{ save(); }catch(e){}
+  try{ ieumFsPushSettings(); }catch(e){}
   render();
 }
 function ieumDailyFilter(){
@@ -1234,6 +1544,7 @@ function ieumDailySetFilter(f){
   f=String(f||'all'); if(f!=='all'&&f!=='self'&&!contact(f)) f='all';
   try{ if(!S.settings)S.settings={}; S.settings.dailyFilter=f; }catch(e){}
   try{ save(); }catch(e){}
+  try{ ieumFsPushSettings(); }catch(e){}
   render();
 }
 function ieumMemWith(m){
@@ -1475,6 +1786,7 @@ function ieumDeleteMemory(id){
   all.splice(i,1);
   try{ save(); }catch(e){ all.splice(i,0,removed); alert('삭제를 저장하지 못했어요.'); return; }
   try{ log('일상 기록 삭제: '+(removed.title||'')); }catch(e){}
+  try{ ieumFsDeleteMemory(removed.id); }catch(e){}
   closeModal();
   render();
 }
@@ -1558,7 +1870,7 @@ function ieumOpenDailyAdd(){
     +'<label class="dailyFieldLabel" id="dailyTextLabel">이야기 / 편지<textarea id="dailyText" placeholder="사진에 담긴 이야기 (선택)"></textarea></label>'
     +banner
     +'<div class="actions" style="margin-top:14px"><button class="btn" type="button" onclick="ieumSaveDaily()">달기</button><button class="btn line" type="button" onclick="closeModal()">취소</button></div>'
-    +'<div class="smalltxt" style="margin-top:8px">사진은 이 브라우저 안에만 저장돼요.</div>');
+    +'<div class="smalltxt" style="margin-top:8px">사진·편지는 계정을 따라 클라우드에 동기화돼요. 사진은 최대 640px·JPEG로 줄여 저장해요.</div>');
   try{ ieumDailyKindChanged('photo'); }catch(e){}
 }
 function ieumDailyStore(item){
@@ -1598,6 +1910,7 @@ function ieumSaveDaily(){
     else{ item.emoji=ieumDailyPickEmoji(title+' '+text); item.tint=ieumDailyPickTint(title+' '+text); }
   }
   if(!ieumDailyStore(item)) return;
+  try{ ieumFsSaveMemory(item); }catch(e){}
   try{ log('일상 보드에 '+(kind==='photo'?'사진':'편지')+' 달기: '+title); }catch(e){}
   ieumDailyDraftPhoto=null;
   var f=ieumDailyFilter();
