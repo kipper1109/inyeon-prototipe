@@ -4446,6 +4446,7 @@ function ieumPchatCommitSave(token){
   msg.status = 'saved'; msg.data = card; msg.text = '똑똑히 기억해 뒀어요!';
   p.saved = card; p.savedUndo = snap; p.step = 'saved'; p.chips = [];
   try { render(); } catch (e) { try { ieumPchatPaint(); } catch (e2) {} }
+  ieumPchatScrollThread();
   try { ieumBoardToast('🐾 똑똑히 기억해 뒀어요 · ' + card.title); } catch (e) {}
   return true;
 }
@@ -4482,6 +4483,7 @@ function ieumPchatUndo(){
   p.chips = ieumPchatOpenerChips();
   ieumPchatPupSay(p, '괜찮아요, 방금 기억 되돌렸어요! 다시 한 번 들려줄래요? 🐾');
   try { render(); } catch (e) { try { ieumPchatPaint(); } catch (e2) {} }
+  ieumPchatScrollThread();
   try { ieumBoardToast('↩️ 방금 저장한 기억을 되돌렸어요'); } catch (e) {}
   return true;
 }
@@ -4753,14 +4755,22 @@ function ieumPchatBoxHtml(){
        '</div>';
   return h;
 }
+function ieumPchatScrollThread(){
+  try {
+    var th = document.getElementById('ieumPuppyChatThread');
+    if (th && typeof th.scrollHeight === 'number') th.scrollTop = th.scrollHeight;
+  } catch (e) {}
+}
 function ieumPchatPaint(){
   var v = null, box = null;
   try { v = document.getElementById('view'); box = document.getElementById('ieumPuppyChatBox'); } catch (e) {}
   if (box && v && v.innerHTML && v.innerHTML.indexOf('id="ieumPuppyChatBox"') !== -1) {
     box.innerHTML = ieumPchatBoxHtml();
     try { applyEditOverrides(); } catch (e) {}
+    ieumPchatScrollThread();
   } else {
     try { render(); } catch (e) {}
+    ieumPchatScrollThread();
   }
 }
 
