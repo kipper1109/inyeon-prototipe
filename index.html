@@ -9,6 +9,7 @@
 .dailyBarTitle{margin:0;font-size:19px;letter-spacing:-.4px;color:#2f5d46}
 .dailyBarSub{font-size:12px;color:#8a7a63;margin-top:3px}
 .dailyBarSub strong{color:#2f5d46}
+.dailyBarCount{white-space:nowrap}
 .dailyStylePick{display:flex;align-items:center;gap:8px;flex-wrap:wrap;max-width:100%}
 .dailySegLabel{font-size:11.5px;font-weight:700;color:#8a7a63;letter-spacing:.2px;white-space:nowrap}
 .dailySeg{display:inline-flex;background:#efe6d3;border-radius:16px;padding:4px;gap:4px;flex:none;max-width:100%;box-shadow:inset 0 1px 2px #8a6d4422}
@@ -104,7 +105,7 @@
 .dailyKind span{display:flex;align-items:center;justify-content:center;gap:6px;padding:11px 8px;border-radius:14px;border:1.5px solid #e2d6bf;background:#fffdf8;font-weight:650;font-size:13.5px;color:#7b6a52;transition:background .15s,color .15s,border-color .15s}
 .dailyKind input:checked+span{background:#2f5d46;border-color:#2f5d46;color:#fff;box-shadow:0 4px 12px #2f5d4633}
 .dailyKind input:focus-visible+span{outline:2px solid #2f5d46;outline-offset:2px}
-@media(max-width:760px){.dailyBar{padding:14px 14px}.dailyWall{padding:16px 12px 20px}.gGrid{gap:24px 12px;grid-template-columns:repeat(auto-fill,minmax(138px,1fr))}.gDocent{padding:3px 10px 3px 5px}.gDocentSay{font-size:11px}}
+@media(max-width:760px){.top{flex-wrap:wrap;gap:8px 12px}.top>div:first-child{min-width:0}.dailyBar{padding:14px 14px}.dailyWall{padding:16px 12px 20px}.gGrid{gap:24px 12px;grid-template-columns:repeat(auto-fill,minmax(138px,1fr))}.gDocent{padding:3px 10px 3px 5px}.gDocentSay{font-size:11px}}
 @media (prefers-reduced-motion:reduce){.ornSway,.dailyStar,.dailyTreeSvg .tw{animation:none!important}.gItem:hover .gFrame,.gItem:focus-visible .gFrame,.ornSlot:hover .ornBody,.ornSlot:focus-within .ornBody{transform:none}}
 
 </style></head><body><div class="app"><aside class="side"><div class="brand">이음 <span style="font-size:13px;letter-spacing:1px">IEUM</span></div><div class="tag">AI가 기억하고, 사람이 이어가는 인연.</div><nav class="nav" id="nav"></nav><div class="sidebottom"><button class="pill" style="width:100%" onclick="openAdmin()">⚙ 테스트 패널</button><div class="profilemini"><div class="avatar">🙂</div><div><strong id="sideName">이윤석</strong><div class="tiny">내 인연 공간</div></div></div></div></aside><main class="content"><header class="top"><div><div class="date" id="todayLabel"></div><h1 id="title">오늘, 인연을 잇다</h1></div><div class="actions"><button class="pill" id="editToggle" onclick="toggleEditMode()">✎ 편집 모드</button><button class="pill" onclick="profile()">🙂 <span id="meLabel">이윤석</span></button></div></header><div id="view"></div></main></div><div class="bottomnav" id="bottomnav"></div><div id="modalroot"></div><div id="adminroot"></div><div id="authroot"></div><div id="editroot"></div><script src="https://t1.kakaocdn.net/kakao_js_sdk/2.7.2/kakao.min.js" crossorigin="anonymous"></script><script src="https://accounts.google.com/gsi/client" async defer></script>
@@ -1288,7 +1289,7 @@ function ieumDailyBoard(){
   return '<section class="dailyWrap" aria-label="인연 꾸미기 보드">'
     +'<div class="dailyBar">'
       +'<div class="dailyBarTop">'
-        +'<div class="dailyBarHead"><h2 class="dailyBarTitle">인연 꾸미기 보드</h2><div class="dailyBarSub">그 사람과 있었던 일을 사진과 편지로 달아 기억해요 · <strong>'+esc(fname)+'</strong> '+list.length+'개</div></div>'
+        +'<div class="dailyBarHead"><h2 class="dailyBarTitle">인연 꾸미기 보드</h2><div class="dailyBarSub">그 사람과 있었던 일을 사진과 편지로 달아 기억해요 · <span class="dailyBarCount"><strong>'+esc(fname)+'</strong> '+list.length+'개</span></div></div>'
         +seg
       +'</div>'
       +'<div class="dailyBarMid"><div class="dailyChips">'+chips+'</div>'
