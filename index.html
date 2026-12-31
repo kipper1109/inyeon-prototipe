@@ -5498,9 +5498,9 @@ function ieumPchatSignoff(p, early){
   if (d.friendNote) {
     var nm = name ? ieumNim(name) : '';
     if (d.friendNote === '잘 지낸대') {
-      parts.push(nm ? (nm + ieumKoJosa(nm, '이', '가') + ' 잘 지낸다니 다행이에요!') : '다 잘 지낸다니 다행이에요!');
+      parts.push(nm ? (ieumKoJosa(nm, '이', '가') + ' 잘 지낸다니 다행이에요!') : '다 잘 지낸다니 다행이에요!');
     } else if (nm) {
-      parts.push(nm + ieumKoJosa(nm, '이', '가') + ' 요즘 ' + d.friendNote + '라니, 다음에 만나면 더 반가울 것 같아요.');
+      parts.push(ieumKoJosa(nm, '이', '가') + ' 요즘 ' + d.friendNote + '라니, 다음에 만나면 더 반가울 것 같아요.');
     } else {
       parts.push('요즘 ' + d.friendNote + '라니, 다음에 또 이야기 들려주세요.');
     }
