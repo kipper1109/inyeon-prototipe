@@ -192,6 +192,56 @@
 .ieumToast.show{opacity:1;transform:translate(-50%,0)}
 @media(max-width:760px){.dailyActions{width:100%;justify-content:flex-start}.dailyQuoteBtn,.dailyAddBtn{flex:1 1 auto}.quotePickerGrid{gap:8px}.quotePickCard{min-height:102px;padding:13px 8px 10px}.quotePickText{font-size:14.5px}}
 @media (prefers-reduced-motion:reduce){.quotePickCard:hover,.quotePickCard:focus-visible{transform:none}}
+<style>
+/* ---------- 🐾 강아지 산책 수다 (Puppy Check-in) ---------- */
+.topicbadge.lifestage{background:#eaf1fb;color:#33557d;border-color:#d3e0f2}
+.pcxSec{margin-top:18px}
+.pcxCard{position:relative;background:linear-gradient(155deg,#fffdf8 0%,#fbf3e4 100%);border:1.5px dashed #d8c6a6;border-radius:20px;padding:16px 18px 14px;display:flex;gap:14px;align-items:flex-start;box-shadow:0 10px 26px #8a6d441c}
+.pcxPup{flex:none;width:92px;display:block}
+.pcxPup svg{display:block;width:92px;height:auto}
+.pcxBody{flex:1;min-width:0}
+.pcxKicker{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;background:#f9efdf;color:#8a5a2b;border:1px solid #eddcc2}
+.pcxLine{font-size:15.5px;font-weight:750;line-height:1.5;margin:7px 0 3px;color:var(--ink);letter-spacing:-.2px}
+.pcxSub{font-size:12px;color:#8a7a63}
+.pcxActions{display:flex;gap:8px;flex-wrap:wrap;margin-top:11px;align-items:center}
+.pcxBtn{border:0;background:var(--deep);color:#fff;border-radius:12px;padding:9px 14px;font:inherit;font-weight:650;font-size:13px;cursor:pointer;white-space:nowrap}
+.pcxBtn.soft{background:var(--mint);color:var(--deep)}
+.pcxBtn.line{background:#fffdf8;color:var(--deep);border:1px solid #d8c6a6}
+.pcxBtn.tiny{padding:6px 10px;font-size:12px;border-radius:20px}
+.pcxBtn.small2{padding:7px 11px;font-size:12px}
+.pcxDone{display:flex;gap:10px;flex-wrap:wrap;align-items:center;background:#eef4ec;border:1px solid #dbe7d9;border-radius:14px;padding:10px 13px;font-size:12.5px;color:#2f5d46;margin-bottom:8px}
+.pcxLaunch{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.pcxStepTop{font-size:11px;font-weight:700;color:#a58b62;letter-spacing:.2px}
+.pcxModal{padding-top:16px}
+.pcxBubbles{display:flex;flex-direction:column;gap:8px;margin:10px 0 12px}
+.pcxBub{display:flex;gap:7px;align-items:flex-end}
+.pcxBub.me{justify-content:flex-end}
+.pcxMiniPup{flex:none;width:38px;display:block}
+.pcxMiniPup svg{display:block;width:38px;height:auto}
+.pcxBubble{background:#fffdf8;border:1px solid #ecdfc8;border-radius:14px 14px 14px 4px;padding:9px 12px;font-size:13.5px;font-weight:600;line-height:1.45;color:var(--ink);max-width:86%}
+.pcxBub.me .pcxBubble{background:var(--deep);color:#fff;border-color:var(--deep);border-radius:14px 14px 4px 14px;font-weight:600}
+.pcxStepBar{display:flex;gap:6px;align-items:center;margin:2px 0 4px}
+.pcxDot{width:22px;height:5px;border-radius:4px;background:#e7dcc7}
+.pcxDot.on{background:var(--deep)}
+.pcxQLabel{font-size:12.5px;font-weight:750;color:#5c5140;margin:12px 0 6px}
+.pcxChips{display:flex;gap:7px;flex-wrap:wrap}
+.pcxChip{border:1px solid #e2d5bd;background:#fffdf8;border-radius:20px;padding:8px 12px;font:inherit;font-size:13px;font-weight:600;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:5px}
+.pcxChip.on{background:var(--deep);color:#fff;border-color:var(--deep)}
+.pcxChip.add{border-style:dashed;color:#2f5d46}
+.pcxTag{font-size:10px;font-weight:700;background:#eef3fb;color:#35557f;border-radius:10px;padding:1px 6px}
+.pcxChip.on .pcxTag{background:#ffffff33;color:#fff}
+.pcxType{display:flex;gap:8px;margin-top:10px}
+.pcxType input{flex:1;min-width:0}
+.pcxPreview{margin-top:12px;background:#fffdf8;border:1.5px solid #d8c6a6;border-radius:16px;padding:13px 14px}
+.pcxPreview h3{margin:0 0 8px;font-size:14px}
+.pcxPvRow{display:flex;gap:8px;font-size:13px;padding:5px 0;border-bottom:1px dashed #efe4cf}
+.pcxPvRow:last-child{border-bottom:0}
+.pcxPvK{flex:none;width:76px;color:#9a8b74;font-size:12px;font-weight:700}
+.pcxPvV{flex:1;font-weight:650;word-break:break-word}
+.pcxSavedCard{border-style:solid;border-color:#bcd6c2;background:#f3f9f2}
+.pcxSug{margin-top:10px;background:#eef3fb;border:1px solid #d3e0f2;border-radius:14px;padding:10px 12px;font-size:13px;font-weight:600;color:#2f4a6d;line-height:1.5}
+.pcxSugK{font-size:11px;font-weight:800;color:#4c6c96;margin-bottom:4px}
+@media(max-width:760px){.pcxCard{flex-direction:column;gap:8px}.pcxPup{width:68px}.pcxPup svg{width:68px}.pcxLine{font-size:14.5px}}
 </style></head><body><div class="app"><aside class="side"><div class="brand">이음 <span style="font-size:13px;letter-spacing:1px">IEUM</span></div><div class="tag">AI가 기억하고, 사람이 이어가는 인연.</div><nav class="nav" id="nav"></nav><div class="sidebottom"><button class="pill" style="width:100%" onclick="openAdmin()">⚙ 테스트 패널</button><div class="profilemini" onclick="profile()" style="cursor:pointer" title="내 프로필 열기"><div class="avatar">🙂</div><div style="flex:1;min-width:0"><strong id="sideName">이윤석</strong><div class="tiny" id="sideAccountMeta">내 인연 공간</div></div></div><button class="pill" id="ieumAuthQuickBtn" onclick="ieumQuickAuthAction()" style="width:100%;margin-top:8px;justify-content:center;background:#f3efe7;border-color:#d8cfc0;color:#5a4d3c;font-weight:600">로그아웃</button></div></aside><main class="content"><header class="top"><div><div class="date" id="todayLabel"></div><h1 id="title">오늘, 인연을 잇다</h1></div><div class="actions"><button class="pill" id="editToggle" onclick="toggleEditMode()">✎ 편집 모드</button><button class="pill" onclick="profile()">🙂 <span id="meLabel">이윤석</span></button></div></header><div id="view"></div></main></div><div class="bottomnav" id="bottomnav"></div><div id="modalroot"></div><div id="adminroot"></div><div id="authroot"></div><div id="editroot"></div><script src="https://t1.kakaocdn.net/kakao_js_sdk/2.7.2/kakao.min.js" crossorigin="anonymous"></script><script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -201,7 +251,7 @@
    IEUM 자동 대화 소재 제안 (채팅 하단 · AI 분석 버튼 없이 자동)
    컨셉: "귀여운 강아지가 까먹을까 봐 조용히 편지를 물고 와서 살짝 놓아 주는" 편지지 카드
    - S.testDate · S.memories · contact(메모·관심사·마지막 만남) · 최근 채팅에서 맥락 소재를 최대 3개 생성
-   - 우선순위: 기념일·생일(최우선) > 추억 회상 > 명절·시즌 > 대화 소재(관심사·메모·최근 대화 키워드·가벼운 안부)
+   - 우선순위: 기념일·생일(최우선) > 추억 회상 > 생애·시기 추론(강아지 산책 수다) > 명절·시즌 > 대화 소재(관심사·메모·최근 대화 키워드·가벼운 안부)
    - '편지 꺼내 쓰기'는 입력창에 초안만 담고 자동 전송하지 않는다.
    - 실시간 메시지 수신(fillMessages 재호출) 시 접힘 상태·입력 중 텍스트를 건드리지 않는다.
    ============================================================ */
@@ -559,6 +609,440 @@ function ieumTopicSeasonCandidate(cy, cm, cd){
   }
   return { key: 'season:' + key, kind: 'season', badge: '🍂 계절 편지', text: text, draft: draft, score: 50, prio: 2 };
 }
+/* ============================================================
+   IEUM 강아지 산책 수다 (Puppy Check-in)
+   1) 위치/주말/주기 같은 가벼운 트리거가 있을 때만 홈에 살짝 나타나는 체크인 카드
+   2) 탭 2~3번(또는 한 줄 입력)으로 {언제·누구·어디·메뉴·상황·친구 상태} 구조화
+   3) 친구의 생애·시기(lifeStage) + 이번 달 + 지난 만남(구조화 기억)을 합쳐 편지 소재 추론
+   - 외부 LLM/유료 API 없이 규칙 기반(결정적) 한국어 파서만 사용한다.
+   - 저장: 추억은 기존 ieum_memories/{uid}/items, 친구 상태·마지막 연락일은 기존
+     ieum_settings/{uid}.contactPrefs 로 동기화한다(보안 규칙 변경 없음).
+   ============================================================ */
+var IEUM_CHECKIN_AREAS = [
+  { key: 'jamsil', label: '잠실', kw: ['잠실', '석촌', '송리단길', '롯데월드몰', '롯데월드', '잠실역', '방이동'],
+    places: ['주은감자탕', '송리단길 카페', '방이동 고기집', '롯데월드몰'], lat: 37.5133, lng: 127.1001 },
+  { key: 'gangnam', label: '강남', kw: ['강남', '역삼', '선릉', '가로수길', '신사동', '압구정', '청담', '대치', '삼성동', '코엑스'],
+    places: ['강남역 카페', '가로수길', '신사동 맛집', '코엑스'], lat: 37.4979, lng: 127.0276 },
+  { key: 'songpa', label: '송파', kw: ['송파', '오금', '가락', '문정', '위례'],
+    places: ['석촌호수 카페', '가락시장 회집', '문정동 카페', '오금동 맛집'], lat: 37.5048, lng: 127.1159 },
+  { key: 'hongdae', label: '홍대', kw: ['홍대', '합정', '연남', '상수'],
+    places: ['연남동 카페', '합정 맛집', '홍대 걷고싶은거리'], lat: 37.5563, lng: 126.9236 },
+  { key: 'seongsu', label: '성수', kw: ['성수', '건대', '서울숲'],
+    places: ['성수동 카페', '서울숲', '건대 먹자골목'], lat: 37.5446, lng: 127.0559 },
+  { key: 'yeouido', label: '여의도', kw: ['여의도', '영등포'],
+    places: ['여의도 한강공원', '더현대 서울', '여의도 맛집'], lat: 37.5219, lng: 126.9245 },
+  { key: 'busan', label: '부산', kw: ['부산', '해운대', '광안리', '서면'],
+    places: ['광안리', '해운대', '서면'], lat: 35.1796, lng: 129.0756 },
+  { key: 'jeju', label: '제주', kw: ['제주', '애월', '성산'],
+    places: ['애월 카페', '성산일출봉', '제주 맛집'], lat: 33.4996, lng: 126.5312 }
+];
+var IEUM_CHECKIN_MENUS = [
+  { key: '감자탕', re: /감자탕|뼈탕|뼈해장국/ },
+  { key: '고기/삼겹살', re: /삼겹살|고기|구이|갈비|소고기|돼지고기|목살|오겹살|정육/ },
+  { key: '파스타/양식', re: /파스타|양식|스테이크|피자|리조또|브런치|버거/ },
+  { key: '회/일식', re: /물회|육회|초밥|스시|사시미|일식|라멘|돈카츠|횟집|오마카세|회를|회 먹/ },
+  { key: '커피/디저트', re: /커피|카페|디저트|케이크|빵집|라떼|아메리카노|빙수|마카롱|베이커리|베이글/ },
+  { key: '술 한잔', re: /소주|맥주|한잔|술집|포차|호프|와인|하이볼|막걸리/ },
+  { key: '영화/공연', re: /영화|공연|뮤지컬|전시|콘서트/ },
+  { key: '산책/나들이', re: /산책|공원|한강|나들이|드라이브/ },
+  { key: '쇼핑', re: /쇼핑|구경/ },
+  { key: '공부/스터디', re: /스터디|공부|과제|도서관/ }
+];
+var IEUM_CHECKIN_MEAL_MENUS = { '감자탕': 1, '고기/삼겹살': 1, '파스타/양식': 1, '회/일식': 1, '술 한잔': 1 };
+var IEUM_CHECKIN_OCCASIONS = [
+  { key: '군 휴가', re: /휴가|외출|외박|면회|복귀/ },
+  { key: '생일/기념일', re: /생일|기념일|돌잔치|백일|결혼기념일/ },
+  { key: '여행/나들이', re: /여행|나들이|드라이브|놀러|바다|꽃놀이|피크닉/ },
+  { key: '오랜만', re: /오랜만|간만|모처럼|자주 못/ },
+  { key: '공부/일', re: /스터디|공부|과제|시험|프로젝트|회의|업무|출근|야근/ },
+  { key: '카페/수다', re: /카페|수다|티타임|브런치|커피/ },
+  { key: '밥 약속', re: /밥|점심|저녁|먹었|먹고|약속/ }
+];
+var IEUM_CHECKIN_OCCASION_CHIPS = ['군 휴가', '밥 약속', '생일/기념일', '오랜만', '여행/나들이', '카페/수다', '공부/일'];
+var IEUM_CHECKIN_MENU_CHIPS = ['감자탕', '고기/삼겹살', '파스타/양식', '회/일식', '커피/디저트', '술 한잔'];
+var IEUM_CHECKIN_STAGE_CHIPS = [
+  { key: '군인', emoji: '🪖' }, { key: '대학생', emoji: '🎓' }, { key: '취준생', emoji: '📚' },
+  { key: '직장인', emoji: '💼' }, { key: '신혼/육아', emoji: '👶' }, { key: '해외거주', emoji: '🌏' },
+  { key: '자영업', emoji: '🏪' }
+];
+var IEUM_CHECKIN_RANKS = ['이병', '일병', '상병', '병장'];
+var IEUM_CHECKIN_PLACE_HINT = {
+  '잠실': { '감자탕': '주은감자탕', '커피/디저트': '송리단길 카페', '고기/삼겹살': '방이동 고기집', '파스타/양식': '롯데월드몰', '회/일식': '방이동 고기집', '술 한잔': '송리단길 카페', '영화/공연': '롯데월드몰' },
+  '강남': { '커피/디저트': '강남역 카페', '고기/삼겹살': '신사동 맛집', '파스타/양식': '가로수길', '회/일식': '신사동 맛집', '감자탕': '강남역 카페' },
+  '송파': { '커피/디저트': '석촌호수 카페', '회/일식': '가락시장 회집', '고기/삼겹살': '오금동 맛집', '감자탕': '오금동 맛집' }
+};
+
+function ieumCheckinToday(){
+  try { return (typeof S !== 'undefined' && S && S.testDate) ? String(S.testDate).slice(0, 10) : ''; } catch (e) { return ''; }
+}
+function ieumCheckinState(){
+  try {
+    if (typeof S === 'undefined' || !S) return {};
+    if (!S.settings || typeof S.settings !== 'object') S.settings = {};
+    if (!S.settings.puppy || typeof S.settings.puppy !== 'object') S.settings.puppy = {};
+    return S.settings.puppy;
+  } catch (e) { return {}; }
+}
+function ieumCheckinShiftDate(td, delta){
+  var p = ieumTopicParts(td);
+  if (!p.y || !p.m || !p.d) return td;
+  var dt = new Date(Date.UTC(p.y, p.m - 1, p.d + delta));
+  return dt.getUTCFullYear() + '-' + ieumTopicPad(dt.getUTCMonth() + 1) + '-' + ieumTopicPad(dt.getUTCDate());
+}
+function ieumCheckinWeekday(td){
+  var p = ieumTopicParts(td);
+  if (!p.y || !p.m || !p.d) return -1;
+  return new Date(Date.UTC(p.y, p.m - 1, p.d)).getUTCDay();
+}
+function ieumCheckinAreaByLabel(label){
+  var s = String(label || '');
+  for (var i = 0; i < IEUM_CHECKIN_AREAS.length; i++) { if (IEUM_CHECKIN_AREAS[i].label === s || IEUM_CHECKIN_AREAS[i].key === s) return IEUM_CHECKIN_AREAS[i]; }
+  return null;
+}
+function ieumCheckinDetectArea(text){
+  var s = String(text || '');
+  var best = null, bestIdx = 1e9;
+  for (var i = 0; i < IEUM_CHECKIN_AREAS.length; i++) {
+    var a = IEUM_CHECKIN_AREAS[i];
+    for (var j = 0; j < a.kw.length; j++) {
+      var idx = s.indexOf(a.kw[j]);
+      if (idx !== -1 && idx < bestIdx) { bestIdx = idx; best = a; }
+    }
+  }
+  return best;
+}
+function ieumCheckinAreaByCoords(lat, lng){
+  var la = Number(lat), ln = Number(lng);
+  if (!isFinite(la) || !isFinite(ln)) return null;
+  var best = null, bestD = 1e18;
+  for (var i = 0; i < IEUM_CHECKIN_AREAS.length; i++) {
+    var a = IEUM_CHECKIN_AREAS[i];
+    var dy = (a.lat - la) * 111, dx = (a.lng - ln) * 88;
+    var d = dy * dy + dx * dx;
+    if (d < bestD) { bestD = d; best = a; }
+  }
+  if (best && bestD <= 15 * 15) return best;
+  return { key: 'nearby', label: '근처', kw: [], places: ['근처 카페', '근처 맛집', '직접 입력'], lat: la, lng: ln };
+}
+function ieumCheckinPlaceHint(areaLabel, menu){
+  var a = IEUM_CHECKIN_PLACE_HINT[String(areaLabel || '')];
+  if (!a) return '';
+  return a[String(menu || '')] || '';
+}
+function ieumCheckinMenuFromPlace(place){
+  var p = String(place || '');
+  if (!p) return '';
+  if (/감자탕|뼈탕/.test(p)) return '감자탕';
+  if (/고기집|고기|삼겹|갈비/.test(p)) return '고기/삼겹살';
+  if (/카페|베이커리|디저트|베이글/.test(p)) return '커피/디저트';
+  if (/파스타|양식/.test(p)) return '파스타/양식';
+  if (/초밥|스시|회집|일식|횟집/.test(p)) return '회/일식';
+  if (/포차|호프|술집/.test(p)) return '술 한잔';
+  return '';
+}
+function ieumCheckinDetectMenu(text){
+  var s = String(text || '');
+  for (var i = 0; i < IEUM_CHECKIN_MENUS.length; i++) { if (IEUM_CHECKIN_MENUS[i].re.test(s)) return IEUM_CHECKIN_MENUS[i].key; }
+  return '';
+}
+function ieumCheckinDetectOccasion(text, menu){
+  var s = String(text || '');
+  for (var i = 0; i < IEUM_CHECKIN_OCCASIONS.length; i++) { if (IEUM_CHECKIN_OCCASIONS[i].re.test(s)) return IEUM_CHECKIN_OCCASIONS[i].key; }
+  if (menu && IEUM_CHECKIN_MEAL_MENUS[menu]) return '밥 약속';
+  if (menu === '커피/디저트') return '카페/수다';
+  return '';
+}
+function ieumCheckinDetectLifeStage(text){
+  var s = String(text || '');
+  var mRank = '';
+  if (/전역|제대/.test(s)) mRank = '전역';
+  else if (/병장|말년/.test(s)) mRank = '병장';
+  else if (/상병/.test(s)) mRank = '상병';
+  else if (/일병/.test(s)) mRank = '일병';
+  else if (/이병/.test(s)) mRank = '이병';
+  if (mRank || /군인|군대|복무|휴가 나온|휴가 복귀|외출|외박|면회|군 생활|입대|군무원/.test(s)) return { lifeStage: '군인', militaryRank: (mRank === '전역' ? '전역' : mRank) };
+  if (/해외거주|해외에 살|유학|워홀|이민|교환학생|현지에 살|현지 생활/.test(s)) return { lifeStage: '해외거주', militaryRank: '' };
+  if (/신혼|육아|아이|아기|애기|어린이집|초등|임신|출산|결혼/.test(s)) return { lifeStage: '신혼/육아', militaryRank: '' };
+  if (/대학생|대학교|대학 동기|대학 친구|학과|새내기|복학|개강|종강|기숙사|학점|강의|MT|동아리/.test(s)) return { lifeStage: '대학생', militaryRank: '' };
+  if (/취준|취업준비|취업 준비|공채|인적성|자소서|스펙|백수/.test(s)) return { lifeStage: '취준생', militaryRank: '' };
+  if (/직장인|회사원|출근|야근|팀장|과장|부장|대리|인턴|회사 동료|동료/.test(s)) return { lifeStage: '직장인', militaryRank: '' };
+  if (/자영업|사장|가게|매장|프리랜서|창업/.test(s)) return { lifeStage: '자영업', militaryRank: '' };
+  return { lifeStage: '', militaryRank: '' };
+}
+/* 한 줄 자유 입력 → 구조화(결정적 규칙 기반). 예) "잠실서 휴가 나온 민수랑 감자탕 먹었어" */
+function ieumCheckinParseText(text, testDate){
+  var raw = String(text || '').trim();
+  var td = String(testDate || ieumCheckinToday() || '').slice(0, 10);
+  var out = { raw: raw, date: td, friendId: '', friendName: '', location: '', place: '', placeHint: false, menu: '', occasion: '', lifeStage: '', militaryRank: '' };
+  if (!raw) return out;
+  try {
+    if (/그제|엊그제/.test(raw)) out.date = ieumCheckinShiftDate(td, -2);
+    else if (/어제/.test(raw)) out.date = ieumCheckinShiftDate(td, -1);
+    else if (/지난\s*주/.test(raw)) out.date = ieumCheckinShiftDate(td, -7);
+    var s = raw.replace(/어제|그제|엊그제|지난\s*주(?:말)?/g, ' ');
+    /* 1) 친구: 연락처(인연) 이름을 먼저 찾는다 */
+    var best = '', bestId = '';
+    try {
+      if (typeof S !== 'undefined' && S && Array.isArray(S.contacts)) {
+        S.contacts.forEach(function(c){
+          var u = (typeof user === 'function') ? user(c.id) : null;
+          var nm = u && u.name ? String(u.name) : '';
+          if (!nm || nm === '알 수 없음') return;
+          if (nm.length >= 2 && s.indexOf(nm) !== -1 && nm.length > best.length) { best = nm; bestId = c.id; }
+          else if (nm.length === 1 && new RegExp(nm + '(?:이랑|랑|이와|와|과|하고|님)').test(s)) { best = nm; bestId = c.id; }
+        });
+      }
+    } catch (e) {}
+    if (!best) {
+      var mm = s.match(/([가-힣]{2,4})\s*(?:이랑|랑|이와|와|과|하고|님과|님이랑)/);
+      if (mm) {
+        var cand = mm[1];
+        var stop = /^(오늘|아까|나랑|우리|같이|함께|그냥|잠깐|이번|저번|나도|너랑|누구|친구|동기|선배|후배|사람)$/;
+        if (!stop.test(cand)) out.friendName = cand;
+      }
+    } else { out.friendName = best; out.friendId = bestId; }
+    if (!out.friendName) {
+      var mm2 = s.match(/(?:친구|동기|선배|후배)\s*([가-힣]{2,4})(?=[\s,.]|$)/);
+      if (mm2 && !/^(이랑|랑|와|과|하고)$/.test(mm2[1])) out.friendName = mm2[1];
+    }
+    /* 2) 동네(위치) */
+    var area = ieumCheckinDetectArea(raw);
+    if (area) out.location = area.label;
+    /* 3) 장소: 동네별 추천 장소명이 원문에 있으면 채택, 없으면 접미사 패턴 */
+    var i, j, found = '';
+    for (i = 0; i < IEUM_CHECKIN_AREAS.length && !found; i++) {
+      var ps = IEUM_CHECKIN_AREAS[i].places;
+      for (j = 0; j < ps.length; j++) { if (raw.indexOf(ps[j]) !== -1) { found = ps[j]; if (!area) { area = IEUM_CHECKIN_AREAS[i]; out.location = area.label; } break; } }
+    }
+    if (!found) {
+      var pm = raw.match(/([가-힣A-Za-z0-9]{2,10}(?:감자탕|카페|식당|고기집|맛집|포차|호프|베이커리|국밥|분식|초밥|이자카야|주점|베이글))(?=[\s에서을를에,.!]|$)/);
+      if (pm) found = pm[1];
+    }
+    /* 4) 메뉴/활동 */
+    out.menu = ieumCheckinDetectMenu(raw);
+    if (!out.menu && found) out.menu = ieumCheckinMenuFromPlace(found);
+    if (found) out.place = found;
+    else if (out.location && out.menu) { var hint = ieumCheckinPlaceHint(out.location, out.menu); if (hint) { out.place = hint; out.placeHint = true; } }
+    /* 5) 상황 */
+    out.occasion = ieumCheckinDetectOccasion(raw, out.menu);
+    /* 6) 친구 상태 태그 */
+    var ls = ieumCheckinDetectLifeStage(raw + ' ' + out.occasion);
+    out.lifeStage = ls.lifeStage; out.militaryRank = ls.militaryRank;
+  } catch (e) { try { console.warn('IEUM checkin parse', e); } catch (_) {} }
+  return out;
+}
+/* 구조화된 체크인 → 추억(기억 카드) 객체 */
+function ieumCheckinMemoryCard(d){
+  d = d || {};
+  var td = String(d.date || ieumCheckinToday() || '').slice(0, 10);
+  var friendId = String(d.friendId || '');
+  var friendName = String(d.friendName || '');
+  if (!friendName && friendId && typeof user === 'function') { try { friendName = user(friendId).name || ''; } catch (e) {} }
+  var who = friendName || '나 혼자';
+  var loc = String(d.location || '').trim(), place = String(d.place || '').trim(), menu = String(d.menu || '').trim();
+  var occasion = String(d.occasion || '').trim(), lifeStage = String(d.lifeStage || '').trim(), rank = String(d.militaryRank || '').trim();
+  var where = [loc, place].filter(Boolean).join(' ');
+  var titleBits = [who === '나 혼자' ? '혼자' : who];
+  if (place) titleBits.push(place); else if (menu) titleBits.push(menu); else if (loc) titleBits.push(loc);
+  var title = titleBits.join(' · ');
+  if (occasion) title += ' (' + occasion + ')';
+  if (!title || title === '혼자') title = '오늘의 만남';
+  var parts = [];
+  if (where || menu) {
+    var tail = '';
+    if (menu) tail = IEUM_CHECKIN_MEAL_MENUS[menu] ? (menu + ' 먹었어요') : (menu === '커피/디저트' ? menu + ' 마셨어요' : menu + ' 함께했어요');
+    else tail = '시간을 보냈어요';
+    parts.push((where ? where + '에서 ' : '') + tail);
+  }
+  if (occasion) parts.push(occasion);
+  if (lifeStage) parts.push((who === '나 혼자' ? '나' : who + '님') + '은 ' + lifeStage + (rank ? '(' + rank + ')' : '') + ' 시기');
+  if (!parts.length) parts.push('오늘의 만남을 기록했어요');
+  var card = {
+    id: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+    title: title, date: td, text: parts.join(' · '), kind: 'letter',
+    user: friendId || ((typeof S !== 'undefined' && S && S.currentUser) ? S.currentUser : ''),
+    'with': friendId || 'self',
+    checkin: true, location: loc, place: place, menu: menu, occasion: occasion,
+    lifeStage: lifeStage, militaryRank: rank, friendName: friendName, emoji: '🐾', tint: 1
+  };
+  return card;
+}
+/* 가벼운 트리거: 위치 시뮬레이션(오늘) > 주말(금·토·일, 3일 쿨다운) > 연락 주기 도래(7일 쿨다운) */
+function ieumCheckinTrigger(){
+  var td = ieumCheckinToday();
+  if (!td) return { on: false, reason: 'none' };
+  var st = ieumCheckinState();
+  if (st.passDate === td) return { on: false, reason: 'passed' };
+  if (st.doneDate === td) return { on: false, reason: 'done', done: true };
+  if (st.sim && st.sim.date === td && st.sim.area) {
+    var a = ieumCheckinAreaByLabel(st.sim.area);
+    var hrs = Number(st.sim.hours) || 2;
+    return { on: true, reason: 'location', area: a, hours: hrs,
+      line: '멍! 아까 ' + (a ? a.label : st.sim.area) + ' 쪽에 ' + hrs + '시간쯤 계시던데, 누구랑 좋은 시간 보내고 오셨나요?' };
+  }
+  var sinceDone = st.lastDoneDate ? ieumDaysSince(st.lastDoneDate, td) : 999;
+  if (sinceDone === null) sinceDone = 999;
+  var dow = ieumCheckinWeekday(td);
+  var hasContacts = (typeof S !== 'undefined' && S && Array.isArray(S.contacts) && S.contacts.length > 0);
+  if (hasContacts && (dow === 5 || dow === 6 || dow === 0) && sinceDone >= 3) {
+    return { on: true, reason: 'weekend', area: null, hours: 0,
+      line: '멍! 주말에 누구랑 좋은 시간 보내고 오셨나요? 한 줄이면 충분해요!' };
+  }
+  if (hasContacts && sinceDone >= 7) {
+    var due = false;
+    try { due = (ieumContactReminders(td) || []).some(function(r){ return r.kind === 'due' || r.kind === 'far'; }); } catch (e) {}
+    if (due) return { on: true, reason: 'cadence', area: null, hours: 0,
+      line: '멍! 요즘 소식이 궁금한 인연이 있는데, 최근에 누구랑 좋은 시간 보내고 오셨나요?' };
+  }
+  return { on: false, reason: 'none' };
+}
+
+/* ---------- 생애·시기(lifeStage) 추론 ---------- */
+function ieumLifeStageInfo(fid){
+  var c = (typeof contact === 'function') ? contact(fid) : null;
+  var tag = c && c.lifeStage ? String(c.lifeStage) : '';
+  var rank = c && c.militaryRank ? String(c.militaryRank) : '';
+  var at = c && c.lifeStageAt ? String(c.lifeStageAt).slice(0, 10) : '';
+  if (!tag) {
+    try {
+      if (typeof S !== 'undefined' && S && Array.isArray(S.memories)) {
+        var ms = S.memories.filter(function(m){ return m && m.user === fid && m.kind !== 'quote' && m.checkin && (m.lifeStage || m.occasion === '군 휴가'); });
+        ms.sort(function(a, b){ return String(b.date || '').localeCompare(String(a.date || '')); });
+        if (ms.length) { tag = ms[0].lifeStage || '군인'; rank = ms[0].militaryRank || ''; at = String(ms[0].date || '').slice(0, 10); }
+      }
+    } catch (e) {}
+  }
+  if (!tag) return null;
+  return { tag: tag, rank: rank, rankAt: at };
+}
+/* 계급 진행 추정: 이병 0~2개월 → 일병 3~5 → 상병 6~8 → 병장 9~17 → 전역 18개월~ */
+function ieumMilitaryRankNow(baseRank, atDate, testDate){
+  if (!baseRank) return { rank: '', months: null, stage: '' };
+  if (baseRank === '전역') return { rank: '전역', months: null, stage: '전역' };
+  var bi = IEUM_CHECKIN_RANKS.indexOf(baseRank);
+  if (bi < 0) bi = 0;
+  var months = 0;
+  if (atDate && /^\d{4}-\d{2}-\d{2}$/.test(atDate) && testDate) {
+    var df = ieumTopicDaysBetween(atDate, testDate);
+    if (!isNaN(df) && df > 0) months = Math.floor(df / 30);
+  }
+  var total = bi * 3 + months;
+  if (total >= 18) return { rank: '전역', months: total, stage: '전역' };
+  return { rank: IEUM_CHECKIN_RANKS[Math.min(3, Math.floor(total / 3))], months: total, stage: total >= 15 ? '말년' : '' };
+}
+function ieumLifeStageBadge(tag){
+  var map = { '군인': '🪖 군인 시기 편지', '대학생': '🎓 대학생 시기 편지', '취준생': '📚 취준생 시기 편지', '직장인': '💼 직장인 시기 편지', '신혼/육아': '👶 신혼·육아 시기 편지', '해외거주': '🌏 해외거주 시기 편지', '자영업': '🏪 자영업 시기 편지' };
+  return map[tag] || '🐾 시기 편지';
+}
+function ieumLifeStagePhrase(tag){
+  var map = { '대학생': '지금 대학생 시기예요', '취준생': '요즘 취업 준비 중이겠어요', '직장인': '지금 직장인 시기예요', '신혼/육아': '요즘 신혼·육아 중이겠어요', '해외거주': '지금 해외에 살고 있을 때예요', '자영업': '요즘 가게를 꾸려가고 있을 때예요' };
+  return map[tag] || '';
+}
+function ieumLifeStagePeriodCopy(tag, cm){
+  if (tag === '대학생') {
+    if (cm === 3) return { k: 'newterm1', s: '보통 이맘때 새 학기 개강 시즌인데', q: '이번 학기 수업은 어때?', dq: '새 학기 시작했는데 이번 학기 수업은 어때? 궁금해서 연락해봤어!' };
+    if (cm === 9) return { k: 'newterm2', s: '보통 이맘때 2학기 개강 시즌인데', q: '2학기 수업은 어때?', dq: '2학기 개강했는데 수업은 어때? 궁금해서 연락해봤어!' };
+    if (cm === 4 || cm === 10) return { k: 'midterm', s: '이맘때 중간고사 시즌인데', q: '중간고사는 잘 보고 있어?', dq: '요즘 중간고사 시즌이잖아, 잘 보고 있는지 응원하고 싶어서 연락해봤어!' };
+    if (cm === 6) return { k: 'final1', s: '이맘때 기말고사 시즌인데', q: '기말고사는 잘 보고 있어?', dq: '기말고사 시즌이잖아, 고생 많을 텐데 응원하려고 연락해봤어!' };
+    if (cm === 12) return { k: 'wintervac', s: '이맘때 기말고사가 끝나고 겨울방학 시즌인데', q: '겨울방학 때 뭐 할 계획이야?', dq: '겨울방학 시작했지? 방학 때 뭐 할지 궁금해서 연락해봤어!' };
+    if (cm === 1 || cm === 2) return { k: 'wintervac2', s: '한창 겨울방학인데', q: '방학 잘 보내고 있어?', dq: '겨울방학 잘 보내고 있어? 뭐 하고 지내는지 궁금해서 연락해봤어!' };
+    if (cm === 7 || cm === 8) return { k: 'summer', s: '한창 여름방학인데', q: '여름방학 때 뭐 하고 지내?', dq: '여름방학 잘 보내고 있어? 뭐 하고 지내는지 궁금해서 연락해봤어!' };
+    return { k: 'school', s: '학교 생활이 한창일 텐데', q: '요즘 수업 어떻게 돼 가?', dq: '요즘 학교 생활 어때? 궁금해서 연락해봤어!' };
+  }
+  if (tag === '취준생') {
+    if (cm === 3 || cm === 4) return { k: 'gongchae1', s: '이맘때 상반기 공채 시즌인데', q: '공채 준비는 좀 어떻게 돼 가?', dq: '상반기 공채 시즌이라던데 준비는 좀 어떻게 돼 가? 궁금해서 연락해봤어!' };
+    if (cm === 9 || cm === 10) return { k: 'gongchae2', s: '이맘때 하반기 공채 시즌인데', q: '공채 준비는 좀 어떻게 돼 가?', dq: '하반기 공채 시즌이라던데 준비는 좀 어떻게 돼 가? 궁금해서 연락해봤어!' };
+    if (cm === 12 || cm === 1 || cm === 2) return { k: 'retro', s: '한 해를 정리하고 새 계획을 세울 때인데', q: '내년 목표는 뭐야?', dq: '한 해 마무리 잘하고 있어? 내년 목표가 궁금해서 연락해봤어!' };
+    return { k: 'prepare', s: '요즘 준비가 한창일 텐데', q: '요즘 어떤 거 준비하고 있어?', dq: '요즘 어떤 거 준비하고 있는지 궁금해서 연락해봤어!' };
+  }
+  if (tag === '직장인') {
+    if (cm === 1 || cm === 2) return { k: 'tax', s: '이맘때 연말정산·새해 계획 준비로 바쁠 텐데', q: '연말정산은 잘 챙겼어?', dq: '연말정산 시즌이더라, 잘 챙기고 있는지 궁금해서 연락해봤어!' };
+    if (cm === 11 || cm === 12) return { k: 'yearend', s: '이맘때 연말 평가·회식 시즌인데', q: '요즘 회식은 좀 있었어?', dq: '연말 평가·회식 시즌이라던데 한 해 수고 많았어! 요즘 어때?' };
+    if (cm === 7 || cm === 8) return { k: 'vacation', s: '이맘때 여름휴가 시즌인데', q: '휴가는 어디 다녀왔어?', dq: '여름휴가 시즌이던데 휴가는 어디 다녀왔어? 궁금해서 연락해봤어!' };
+    return { k: 'work', s: '요즘 회사 생활이 한창일 텐데', q: '요즘 바쁘지 않아?', dq: '요즘 회사 생활 어때? 바쁜 건 아닌지 궁금해서 연락해봤어!' };
+  }
+  if (tag === '신혼/육아') {
+    if (cm === 3) return { k: 'school', s: '이맘때 어린이집·입학 시즌인데', q: '아이는 새 학기 잘 적응하고 있어?', dq: '새 학기 시작했는데 아이는 잘 적응하고 있는지 궁금해서 연락해봤어!' };
+    if (cm === 5) return { k: 'kidsday', s: '어린이날이 있는 달인데', q: '어린이날에는 아이랑 뭐 하고 놀았어?', dq: '어린이날 잘 보냈어? 아이랑 뭐 하고 놀았는지 궁금해서 연락해봤어!' };
+    if (cm === 7 || cm === 8) return { k: 'summervac', s: '한창 여름방학인데', q: '아이들이랑 방학은 어떻게 보내고 있어?', dq: '여름방학 때 아이들이랑 어떻게 보내고 있는지 궁금해서 연락해봤어!' };
+    if (cm === 1 || cm === 2) return { k: 'wintervac', s: '겨울방학·설 명절 시즌인데', q: '아이들이랑 설은 어떻게 보낼 거야?', dq: '겨울방학·설 명절 잘 보내고 있어? 아이들 근황도 궁금해서 연락해봤어!' };
+    return { k: 'care', s: '요즘 아이 키우느라 바쁠 텐데', q: '요즘 아이는 어떻게 지내?', dq: '요즘 아이는 어떻게 지내는지 궁금해서 연락해봤어!' };
+  }
+  if (tag === '해외거주') {
+    if (cm === 1 || cm === 2) return { k: 'seollal', s: '한국은 곧 설 연휴인데', q: '현지에서는 명절을 어떻게 보내?', dq: '한국은 곧 설 연휴야. 현지에서는 명절 어떻게 보내는지 궁금해서 연락해봤어!' };
+    if (cm === 9 || cm === 10) return { k: 'chuseok', s: '한국은 추석 연휴 시즌인데', q: '현지 날씨는 요즘 어때?', dq: '한국은 추석 연휴야. 현지 날씨는 요즘 어떤지 궁금해서 연락해봤어!' };
+    if (cm === 7 || cm === 8) return { k: 'summer', s: '한국은 한창 여름인데', q: '현지 날씨는 요즘 어때?', dq: '한국은 한창 더운데 현지 날씨는 좀 어때? 궁금해서 연락해봤어!' };
+    return { k: 'living', s: '현지 생활이 한창일 텐데', q: '요즘 현지 생활은 어때?', dq: '요즘 현지 생활은 어떤지 궁금해서 연락해봤어!' };
+  }
+  if (tag === '자영업') {
+    if (cm === 1 || cm === 2) return { k: 'seollal', s: '이맘때 설 명절 성수기라 가게가 바쁠 텐데', q: '명절 장사는 좀 좋았어?', dq: '설 명절 성수기라 바쁘지? 장사는 좀 좋았는지 궁금해서 연락해봤어!' };
+    if (cm === 9 || cm === 10) return { k: 'chuseok', s: '이맘때 추석 명절 성수기라 가게가 바쁠 텐데', q: '추석 장사는 좀 좋았어?', dq: '추석 성수기라 바쁘지? 장사는 좀 좋았는지 궁금해서 연락해봤어!' };
+    if (cm === 12) return { k: 'yearend', s: '이맘때 연말 성수기라 가게가 바쁠 텐데', q: '연말 장사는 어때?', dq: '연말 성수기라 바쁠 텐데 장사는 좀 어때? 궁금해서 연락해봤어!' };
+    return { k: 'shop', s: '요즘 가게 운영이 한창일 텐데', q: '요즘 장사는 좀 어때?', dq: '요즘 가게 장사는 좀 어떤지 궁금해서 연락해봤어!' };
+  }
+  return null;
+}
+function ieumLifeStageCandidates(fid, cy, cm, cd, td){
+  var out = [];
+  try {
+    var info = ieumLifeStageInfo(fid);
+    if (!info) return out;
+    var tag = info.tag;
+    var fname = (typeof user === 'function' && user(fid) && user(fid).name) || '친구';
+    var who = fname + '님';
+    var whoSub = who + ieumTopicParticle(who, '이', '가');
+    var tdd = td || ieumCheckinToday();
+    /* 지난 구조화 만남(체크인 기억) 한 건을 함께 언급 */
+    var meetName = '', meetOcc = '';
+    try {
+      var ms = (S.memories || []).filter(function(m){ return m && m.user === fid && m.kind !== 'quote' && m.checkin; });
+      ms.sort(function(a, b){ return String(b.date || '').localeCompare(String(a.date || '')); });
+      if (ms.length) { meetName = [ms[0].location, ms[0].place].filter(Boolean).join(' ') || String(ms[0].menu || ''); meetOcc = String(ms[0].occasion || ''); }
+    } catch (e) {}
+    var meetLine = '';
+    if (meetName) {
+      if (meetOcc === '군 휴가') meetLine = '지난번 휴가 나와서 ' + meetName + '에서 함께했던 날도 있으니까';
+      else if (meetOcc === '오랜만') meetLine = '지난번 오랜만에 ' + meetName + '에서 함께했던 날도 있으니까';
+      else if (meetOcc) meetLine = '지난번 ' + meetOcc + ' 때 ' + meetName + '에서 함께했던 날도 있으니까';
+      else meetLine = '지난번 ' + meetName + '에서 함께했던 날도 있으니까';
+    }
+    var meetTail = meetName ? (' 지난번 ' + meetName + ' 때 생각도 나고 ㅎㅎ') : '';
+    var text, draft, shortTxt, close, periodKey = '';
+    if (tag === '군인') {
+      var rankInfo = ieumMilitaryRankNow(info.rank, info.rankAt, tdd);
+      var rankTxt;
+      if (rankInfo.rank === '전역') rankTxt = '이제 전역했거나 곧 전역할 때쯤 됐겠어요';
+      else if (rankInfo.rank) rankTxt = '이제 ' + rankInfo.rank + '쯤 됐겠어요';
+      else rankTxt = '지금 군 복무 중이겠어요';
+      var season, q, dq;
+      if (cm === 11 || cm === 12 || cm === 1 || cm === 2) { periodKey = 'cold'; season = '보통 이맘때가 혹한기 훈련 시즌인데'; q = '혹한기 때 무슨 일 있었어?'; dq = '요즘 혹한기 훈련 시즌이라던데, 혹한기 때 무슨 일 있었는지 궁금해서 연락해봤어!'; }
+      else if (cm >= 6 && cm <= 8) { periodKey = 'hot'; season = '보통 이맘때가 유격·혹서기 훈련 시즌인데'; q = '유격 훈련 때 어땠어?'; dq = '요즘 유격·혹서기 훈련 시즌이라던데, 유격 때 어땠는지 궁금해서 연락해봤어!'; }
+      else if (cm === 3 || cm === 4 || cm === 5) { periodKey = 'spring'; season = '보통 이맘때가 봄 야외 훈련 시즌인데'; q = '요즘 훈련은 어때?'; dq = '봄이라 야외 훈련이 많을 텐데 요즘 군 생활 어때? 궁금해서 연락해봤어!'; }
+      else { periodKey = 'autumn'; season = '보통 이맘때가 가을 야외 훈련 시즌인데'; q = '요즘 훈련은 어때?'; dq = '가을 훈련 시즌이라던데 요즘 군 생활 어때? 궁금해서 연락해봤어!'; }
+      var lead = '멍! ' + whoSub + ' ' + rankTxt + '. ';
+      text = lead + (meetLine ? meetLine + ', ' : '') + season + ", '" + q + "' 하고 물어보면 어떨까요?";
+      draft = fname + '아, ' + (rankInfo.rank && rankInfo.rank !== '전역' ? ('이제 ' + rankInfo.rank + '쯤 됐지? ') : '요즘 군 생활은 어때? ') + dq + meetTail;
+      shortTxt = whoSub + ' ' + rankTxt + '. ' + season + " '" + q + "' 하고 물어보면 좋겠어요.";
+      close = "'" + q + "' 하고 물어보며 안부 나눠 볼까요?";
+      out.push({ key: 'lifestage:군인:' + periodKey + ':' + (rankInfo.rank || '-') + (meetName ? ':meet' : ''), kind: 'lifestage', badge: ieumLifeStageBadge(tag), text: text, draft: draft, short: shortTxt, close: close, score: 62, prio: 1.5 });
+      return out;
+    }
+    var per = ieumLifeStagePeriodCopy(tag, cm);
+    if (!per) return out;
+    var phrase = ieumLifeStagePhrase(tag);
+    var lead2 = '멍! ' + whoSub + ' ' + phrase + '. ';
+    text = lead2 + (meetLine ? meetLine + ', ' : '') + per.s + ", '" + per.q + "' 하고 물어보면 어떨까요?";
+    draft = fname + '아, ' + per.dq + meetTail;
+    shortTxt = whoSub + ' ' + phrase + '. ' + per.s + " '" + per.q + "' 하고 물어보면 좋겠어요.";
+    close = "'" + per.q + "' 하고 물어보며 안부 나눠 볼까요?";
+    out.push({ key: 'lifestage:' + tag + ':' + per.k + (meetName ? ':meet' : ''), kind: 'lifestage', badge: ieumLifeStageBadge(tag), text: text, draft: draft, short: shortTxt, close: close, score: 58, prio: 1.5 });
+    return out;
+  } catch (e) {
+    try { console.warn('IEUM lifeStage candidates', e); } catch (_) {}
+    return out;
+  }
+}
+
 function ieumChatTopicSuggestions(friendId){
   var all = [];
   try {
@@ -592,6 +1076,7 @@ function ieumChatTopicSuggestions(friendId){
 
     /* ---- 1) 추억 회상 ---- */
     mems.forEach(function(m, ii){
+      if (m && m.checkin && String(m.date || '').slice(0, 10) === td) return; /* 오늘 막 다녀온 체크인은 시기 편지에서 이어서 언급 */
       var ds = String(m.date || ''), mp = ieumTopicParts(ds), my = mp.y, mo = mp.m;
       var mPhrase = ieumTopicMemoryPhrase(m);
       var title = String(m.title || '').trim() || mPhrase;
@@ -658,6 +1143,12 @@ function ieumChatTopicSuggestions(friendId){
         });
       }
     }
+
+    /* ---- 1.5) 생애·시기 추론 (친구 상태 태그 + 이번 달 + 지난 만남) ---- */
+    try {
+      var lsCands = ieumLifeStageCandidates(friendId, cy, cm, cd, td) || [];
+      for (var lsi = 0; lsi < lsCands.length; lsi++) all.push(lsCands[lsi]);
+    } catch (e) {}
 
     /* ---- 2) 명절·시즌 ---- */
     all.push(ieumTopicSeasonCandidate(cy, cm, cd));
@@ -924,6 +1415,7 @@ function ieumReminderContext(fid){
     var i;
     for (i = 0; i < list.length; i++) { if (list[i] && list[i].kind === 'anniv') return list[i]; }
     for (i = 0; i < list.length; i++) { if (list[i] && list[i].kind === 'memory') return list[i]; }
+    for (i = 0; i < list.length; i++) { if (list[i] && list[i].kind === 'lifestage') return list[i]; }
   } catch (e) {}
   return null;
 }
@@ -1097,7 +1589,7 @@ function ieumContactPrefsPayload(){
   try {
     (S.contacts || []).forEach(function(c){
       if (!c || !c.id) return;
-      out[c.id] = { last: String(c.last || ''), cycle: Number(c.cycle) || 0, notes: String(c.notes || ''), interest: String(c.interest || '') };
+      out[c.id] = { last: String(c.last || ''), cycle: Number(c.cycle) || 0, notes: String(c.notes || ''), interest: String(c.interest || ''), lifeStage: String(c.lifeStage || ''), militaryRank: String(c.militaryRank || ''), lifeStageAt: String(c.lifeStageAt || '') };
     });
   } catch (e) {}
   return out;
@@ -1116,6 +1608,9 @@ function ieumApplyContactPrefs(prefs){
       if (p.cycle !== undefined && p.cycle !== null && (Number(p.cycle) || 0) !== (Number(c.cycle) || 0)) { c.cycle = Number(p.cycle) || 0; changed = true; }
       if (typeof p.notes === 'string' && String(c.notes || '') !== p.notes) { c.notes = p.notes; changed = true; }
       if (typeof p.interest === 'string' && String(c.interest || '') !== p.interest) { c.interest = p.interest; changed = true; }
+      if (typeof p.lifeStage === 'string' && String(c.lifeStage || '') !== p.lifeStage) { c.lifeStage = p.lifeStage; changed = true; }
+      if (typeof p.militaryRank === 'string' && String(c.militaryRank || '') !== p.militaryRank) { c.militaryRank = p.militaryRank; changed = true; }
+      if (typeof p.lifeStageAt === 'string' && String(c.lifeStageAt || '') !== p.lifeStageAt) { c.lifeStageAt = p.lifeStageAt; changed = true; }
     });
   } catch (e) {}
   if (changed) { try { save(); } catch (e) {} }
@@ -1354,7 +1849,7 @@ function kakaoAuthInfo(){
 function handlePendingInvite(){if(!window.pendingInvite)return;let raw=window.pendingInvite;window.pendingInvite=null;try{let x=invitePayload(raw);if(!x||x.id===S.currentUser)return;openModal(`<h2>${esc(x.name)}님의 초대</h2><p>${esc(x.name)}님이 당신과의 인연을 이음에서 이어가고 싶어 해요.</p><div class="banner">${(typeof ieumFsReady==='function'&&ieumFsReady())?'친구가 수락하면 양쪽 기기에 자동으로 친구 추가돼요! 수락 즉시 상대 기기에도 인연과 대화방이 실시간으로 나타납니다.':'이 초대는 브라우저 간 공유용 링크입니다. 친구가 수락하면 이 기기에는 친구가 인연으로 등록됩니다. 상대방 기기와 실시간 동기화하려면 서버가 필요합니다.'}</div><button class="btn" onclick="acceptLinkInvite('${esc(x.id)}','${esc(x.name)}')">친구 추가</button> <button class="btn line" onclick="closeModal()">나중에</button>`)}catch{}}function addFriendToState(st,friendId,friendName,friendEmoji,dateStr){if(!st||!friendId||friendId===st.currentUser)return false;let changed=false;if(!Array.isArray(st.users))st.users=[];if(!Array.isArray(st.contacts))st.contacts=[];if(!Array.isArray(st.messages))st.messages=[];if(!st.users.some(u=>u.id===friendId)){st.users.push({id:friendId,name:friendName||'친구',emoji:friendEmoji||'🧑🏻',role:'친구'});changed=true}if(!st.contacts.some(c=>c.id===friendId)){st.contacts.push({id:friendId,last:dateStr,cycle:30,meet:dateStr,notes:'',interest:'',groupIds:[]});changed=true}if(!st.messages.some(m=>m.with===friendId)){st.messages.push({id:'c_'+friendId,with:friendId,msgs:[]});changed=true}return changed}
 function mirrorMutualToOtherAccount(otherId,me,dateStr){return false}
 function syncMutualContactsForCurrent(){return false}
-function acceptLinkInvite(id,name){if(!id||id===S.currentUser){closeModal();return}let me=user(S.currentUser),selfChanged=addFriendToState(S,id,name,'🧑🏻',S.testDate),otherChanged=mirrorMutualToOtherAccount(id,me,S.testDate);if(selfChanged){save();log(`${name} 초대 수락 · 상호 인연 추가`)}else if(otherChanged){log(`${name}님에게도 상호 인연 반영`)}try{ieumFsAcceptInvite(id,name)}catch(e){}closeModal();render()}function render(){document.getElementById('todayLabel').textContent=fmt(S.testDate)+' · '+new Date(S.testDate+'T12:00:00').toLocaleDateString('ko-KR',{weekday:'long'});let me=user(S.currentUser);document.getElementById('meLabel').textContent=me.name;let _qb=document.getElementById('ieumAuthQuickBtn');if(_qb){let _in=false;try{let _a=ieumAuthInit();if(_a&&_a.currentUser)_in=true}catch(e){}_qb.textContent=_in?'로그아웃':'로그인';}document.getElementById('sideName').textContent=me.name;document.getElementById('nav').innerHTML=NAV.map(([id,n,ic])=>`<button class="${S.tab===id?'active':''}" onclick="go('${id}')"><i>${ic}</i>${n}</button>`).join('');document.getElementById('bottomnav').innerHTML=NAV.map(([id,n,ic])=>`<button class="${S.tab===id?'active':''}" onclick="go('${id}')"><i>${ic}</i>${n}</button>`).join('');let titles={home:'오늘, 인연을 잇다',people:'나의 인연',moments:'우리의 일상',chat:'대화가 이어지는 곳',memories:'함께한 시간'};document.getElementById('title').textContent=titles[S.tab];let ieumDraft=document.getElementById('chatInput')?document.getElementById('chatInput').value:'';let v=document.getElementById('view');v.innerHTML=({home:home,people:people,moments:moments,chat:chat,memories:memories}[S.tab])();applyEditOverrides();if(S.tab==='chat'){let ieumCi=document.getElementById('chatInput');if(ieumCi&&ieumDraft)ieumCi.value=ieumDraft;setTimeout(fillMessages,0)}let et=document.getElementById('editToggle');if(et)et.classList.toggle('active',!!S.editMode);save()}function go(t){S.tab=t;render();if(t==='chat')setTimeout(fillMessages,0)}function recs(){let m=S.testDate.slice(5,7),d=S.testDate.slice(8,10);let special=m==='03'?['u_min']:m==='05'&&d==='08'?['u_mom']:m==='05'&&d==='15'?['u_teacher']:m==='12'?['u_hyun']:[];let due=S.contacts.filter(c=>days(c.last,S.testDate)>=c.cycle).map(c=>c.id);let ids=[...new Set([...special,...due])].filter(id=>S.contacts.some(c=>c.id===id));if(!ids.length&&S.contacts.length)ids=[S.contacts[0].id];return ids.slice(0,4)}function home(){if(!S.contacts.length)return `<div class="card hero"><span class="badge">나만의 인연 공간</span><h2 style="margin-top:12px">첫 인연을 초대해보세요</h2><p class="why">친구가 가입 링크를 수락하면 이음에서 함께 이어갈 수 있어요.</p><div class="actions"><button class="btn" onclick="invites()">친구 초대하기</button><button class="btn soft" onclick="go('people')">인연 공간 만들기</button></div></div>`;let ids=recs();let id=ids[0],c=contact(id),u=user(id),reason=S.testDate.slice(5,7)==='03'?'대학교 입학 시즌이에요. 함께 새내기 시절을 보냈던 친구에게 연락해보면 어떨까요?':id==='u_mom'?`엄마에게 마지막으로 연락한 지 ${days(c.last,S.testDate)}일이 지났어요.`:`마지막 연락 후 ${days(c.last,S.testDate)}일이 지났어요. ${c.interest} 이야기를 꺼내보세요.`;return `<div class="grid"><section><div class="card hero"><div class="between"><div><span class="badge">오늘의 인연</span><h2 style="margin-top:10px">강아지가 조용히 물고 온 인연</h2><div class="tiny" style="margin-top:4px">까먹을까 봐, 살며시 물고 왔어요</div></div><span class="homepup">${ieumPupSvg(64)}</span></div><div class="recommend">${avatar(id)}<div><strong>${u.name}</strong><div class="tiny">${c.groupIds.map(x=>group(x)?.name).filter(Boolean).join(' · ')}</div></div></div><p class="why">${reason}</p><div class="smalltxt">마지막 연락 ${fmt(c.last)} · 함께한 추억 ${S.memories.filter(m=>m.user===id).length}개</div><div class="actions"><button class="btn" onclick="openChat('${id}')">메시지 보내기</button><button class="btn soft" onclick="call('${id}')">전화하기</button><button class="btn line small" onclick="contactDone('${id}')">연락 완료</button><button class="btn line small" onclick="log('${u.name} 추천을 나중으로 미룸');this.closest('.card').style.opacity='.5'">나중에</button></div></div></section><section><div class="card"><div class="between"><h2>나의 인연 공간</h2><button class="pill" onclick="go('people')">모두 보기</button></div><div class="spaces">${S.groups.slice(0,6).map(g=>`<div class="space" onclick="groupView('${g.id}')"><span class="emoji">${g.emoji}</span><strong>${g.name}</strong><div class="tiny">${g.members.length}명의 인연</div></div>`).join('')}</div></div></section></div>${ieumReminderSection()}<section class="section"><div class="between"><h2>인연들의 오늘</h2><button class="pill" onclick="go('moments')">일상 더 보기 →</button></div><div class="feed">${S.posts.slice(0,3).map(postCard).join('')}</div></section><div class="banner">🔒 게시물과 인연 기록은 선택한 사람에게만 보입니다. 샘플 데이터는 이 브라우저 안에 저장됩니다.</div>`}function toggleEditMode(){S.editMode=!S.editMode;document.body.classList.toggle('editing',S.editMode);let b=document.getElementById('editToggle');if(b){b.textContent=S.editMode?'✕ 편집 종료':'✎ 편집 모드';b.classList.toggle('active',S.editMode)}if(S.editMode)showEditPanel();else{document.getElementById('editroot').innerHTML='';document.querySelectorAll('.editmark').forEach(x=>x.classList.remove('editmark'))}}
+function acceptLinkInvite(id,name){if(!id||id===S.currentUser){closeModal();return}let me=user(S.currentUser),selfChanged=addFriendToState(S,id,name,'🧑🏻',S.testDate),otherChanged=mirrorMutualToOtherAccount(id,me,S.testDate);if(selfChanged){save();log(`${name} 초대 수락 · 상호 인연 추가`)}else if(otherChanged){log(`${name}님에게도 상호 인연 반영`)}try{ieumFsAcceptInvite(id,name)}catch(e){}closeModal();render()}function render(){document.getElementById('todayLabel').textContent=fmt(S.testDate)+' · '+new Date(S.testDate+'T12:00:00').toLocaleDateString('ko-KR',{weekday:'long'});let me=user(S.currentUser);document.getElementById('meLabel').textContent=me.name;let _qb=document.getElementById('ieumAuthQuickBtn');if(_qb){let _in=false;try{let _a=ieumAuthInit();if(_a&&_a.currentUser)_in=true}catch(e){}_qb.textContent=_in?'로그아웃':'로그인';}document.getElementById('sideName').textContent=me.name;document.getElementById('nav').innerHTML=NAV.map(([id,n,ic])=>`<button class="${S.tab===id?'active':''}" onclick="go('${id}')"><i>${ic}</i>${n}</button>`).join('');document.getElementById('bottomnav').innerHTML=NAV.map(([id,n,ic])=>`<button class="${S.tab===id?'active':''}" onclick="go('${id}')"><i>${ic}</i>${n}</button>`).join('');let titles={home:'오늘, 인연을 잇다',people:'나의 인연',moments:'우리의 일상',chat:'대화가 이어지는 곳',memories:'함께한 시간'};document.getElementById('title').textContent=titles[S.tab];let ieumDraft=document.getElementById('chatInput')?document.getElementById('chatInput').value:'';let v=document.getElementById('view');v.innerHTML=({home:home,people:people,moments:moments,chat:chat,memories:memories}[S.tab])();applyEditOverrides();if(S.tab==='chat'){let ieumCi=document.getElementById('chatInput');if(ieumCi&&ieumDraft)ieumCi.value=ieumDraft;setTimeout(fillMessages,0)}let et=document.getElementById('editToggle');if(et)et.classList.toggle('active',!!S.editMode);save()}function go(t){S.tab=t;render();if(t==='chat')setTimeout(fillMessages,0)}function recs(){let m=S.testDate.slice(5,7),d=S.testDate.slice(8,10);let special=m==='03'?['u_min']:m==='05'&&d==='08'?['u_mom']:m==='05'&&d==='15'?['u_teacher']:m==='12'?['u_hyun']:[];let due=S.contacts.filter(c=>days(c.last,S.testDate)>=c.cycle).map(c=>c.id);let ids=[...new Set([...special,...due])].filter(id=>S.contacts.some(c=>c.id===id));if(!ids.length&&S.contacts.length)ids=[S.contacts[0].id];return ids.slice(0,4)}function home(){if(!S.contacts.length)return `<div class="card hero"><span class="badge">나만의 인연 공간</span><h2 style="margin-top:12px">첫 인연을 초대해보세요</h2><p class="why">친구가 가입 링크를 수락하면 이음에서 함께 이어갈 수 있어요.</p><div class="actions"><button class="btn" onclick="invites()">친구 초대하기</button><button class="btn soft" onclick="go('people')">인연 공간 만들기</button></div></div>`;let ids=recs();let id=ids[0],c=contact(id),u=user(id),reason=S.testDate.slice(5,7)==='03'?'대학교 입학 시즌이에요. 함께 새내기 시절을 보냈던 친구에게 연락해보면 어떨까요?':id==='u_mom'?`엄마에게 마지막으로 연락한 지 ${days(c.last,S.testDate)}일이 지났어요.`:`마지막 연락 후 ${days(c.last,S.testDate)}일이 지났어요. ${c.interest} 이야기를 꺼내보세요.`;return `<div class="grid"><section><div class="card hero"><div class="between"><div><span class="badge">오늘의 인연</span><h2 style="margin-top:10px">강아지가 조용히 물고 온 인연</h2><div class="tiny" style="margin-top:4px">까먹을까 봐, 살며시 물고 왔어요</div></div><span class="homepup">${ieumPupSvg(64)}</span></div><div class="recommend">${avatar(id)}<div><strong>${u.name}</strong><div class="tiny">${c.groupIds.map(x=>group(x)?.name).filter(Boolean).join(' · ')}</div></div></div><p class="why">${reason}</p><div class="smalltxt">마지막 연락 ${fmt(c.last)} · 함께한 추억 ${S.memories.filter(m=>m.user===id).length}개</div><div class="actions"><button class="btn" onclick="openChat('${id}')">메시지 보내기</button><button class="btn soft" onclick="call('${id}')">전화하기</button><button class="btn line small" onclick="contactDone('${id}')">연락 완료</button><button class="btn line small" onclick="log('${u.name} 추천을 나중으로 미룸');this.closest('.card').style.opacity='.5'">나중에</button></div></div></section><section><div class="card"><div class="between"><h2>나의 인연 공간</h2><button class="pill" onclick="go('people')">모두 보기</button></div><div class="spaces">${S.groups.slice(0,6).map(g=>`<div class="space" onclick="groupView('${g.id}')"><span class="emoji">${g.emoji}</span><strong>${g.name}</strong><div class="tiny">${g.members.length}명의 인연</div></div>`).join('')}</div></div></section></div>${ieumCheckinSection()}${ieumReminderSection()}<section class="section"><div class="between"><h2>인연들의 오늘</h2><button class="pill" onclick="go('moments')">일상 더 보기 →</button></div><div class="feed">${S.posts.slice(0,3).map(postCard).join('')}</div></section><div class="banner">🔒 게시물과 인연 기록은 선택한 사람에게만 보입니다. 샘플 데이터는 이 브라우저 안에 저장됩니다.</div>`}function toggleEditMode(){S.editMode=!S.editMode;document.body.classList.toggle('editing',S.editMode);let b=document.getElementById('editToggle');if(b){b.textContent=S.editMode?'✕ 편집 종료':'✎ 편집 모드';b.classList.toggle('active',S.editMode)}if(S.editMode)showEditPanel();else{document.getElementById('editroot').innerHTML='';document.querySelectorAll('.editmark').forEach(x=>x.classList.remove('editmark'))}}
 function showEditPanel(){document.getElementById('editroot').innerHTML=`<div class="editpanel"><div class="between"><h2>화면 편집</h2><button class="close" onclick="toggleEditMode()">×</button></div><div class="smalltxt">현재 화면: ${({home:'오늘',people:'인연',moments:'일상',chat:'채팅',memories:'추억'})[S.tab]}</div><div class="editselected">${S.selectedEdit?`선택 요소: ${esc(S.selectedEdit.label)}`:'화면에서 수정할 카드, 버튼 또는 텍스트를 눌러 선택하세요.'}</div><textarea id="editCommand" placeholder="선택 요소 수정 명령\n예: 글자 크기 18px\n예: 배경색 #E7EEE6\n예: 문구: 오늘의 인연\n예: 숨기기"></textarea><div class="actions"><button class="btn soft small" onclick="runSelectedControl()" ${S.selectedEdit?'':'disabled'}>선택 요소 기능 실행</button></div><div class="actions"><button class="btn" onclick="applyEditCommand()" ${S.selectedEdit?'':'disabled'}>선택 요소에 적용</button><button class="btn line" onclick="resetSelectedEdit()" ${S.selectedEdit?'':'disabled'}>선택 요소 초기화</button></div><div class="actions"><button class="btn line small" onclick="selectParentCell()">상위 영역 선택</button><button class="btn line small" onclick="resetScreenEdits()">이 화면 편집 초기화</button></div><div class="edithelp">지원 명령: 문구: 내용 · 배경색 #HEX · 글자색 #HEX · 글자 크기 18px · 여백 16px · 모서리 18px · 숨기기 · 표시. 화면 내 요소 편집은 이 계정에 저장됩니다.</div></div>`}
 function editRoot(el){for(let id of ['view','modalroot','adminroot','authroot']){let root=document.getElementById(id);if(root&&(root===el||root.contains(el)))return '#'+id}let app=document.querySelector('.app');if(app&&(app===el||app.contains(el)))return '.app';return null}
 function editPath(el){let root=editRoot(el);if(!root)return null;let stop=root==='.app'?document.querySelector('.app'):document.getElementById(root.slice(1)),a=[],n=el;while(n&&n!==stop){let tag=n.tagName.toLowerCase(),idx=1,p=n;while((p=p.previousElementSibling))if(p.tagName===n.tagName)idx++;a.unshift(`${tag}:nth-of-type(${idx})`);n=n.parentElement}return root+(a.length?' > '+a.join(' > '):'')}
@@ -1380,7 +1875,7 @@ async function copyText(text){try{await navigator.clipboard.writeText(text);retu
 async function inviteAction(index,method){let x=S.invitations[index],url=inviteUrl(x.code),name=user(S.currentUser).name,msg=`${name}님이 당신과의 인연을 오래 이어가고 싶어 합니다. 이음에서 함께 시작해요.`,full=msg+'\n초대 코드: '+x.code+(url?'\n가입 링크: '+url:'\n가입 후 초대 코드 입력란에 코드를 붙여넣어 주세요.');if(method==='share'&&ieumKakaoShareInvite({title:'이음 초대장',description:msg+'\n초대 코드: '+x.code,url:url}).shared)return;if(method==='link'){if(!url){await copyText(x.code);alert('공개 웹 주소가 설정되지 않아 링크를 만들 수 없어요. 초대 코드만 복사했습니다. 공개 웹 주소를 저장하면 가입 링크를 만들 수 있어요.');return}await copyText(url);alert('가입 링크를 복사했어요.');return}if(method==='emailcopy'){await copyText(full);alert('이메일 제목과 초대 문구, 코드를 복사했어요. 메일 작성창에 붙여넣어 보내세요.');return}if(method==='gmail'){ieumGmailInviteModal(index);return}if(method==='email'){let a=document.createElement('a');a.href='mailto:?subject='+encodeURIComponent('이음 초대장')+'&body='+encodeURIComponent(full);a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove();await copyText(full);alert('메일 앱을 열도록 요청했어요. 열리지 않으면 초대 내용도 복사되어 있으니 Gmail에 붙여넣어 보내세요.');return}try{if(navigator.share)await navigator.share({title:'이음 초대장',text:full,url:url||undefined});else{await copyText(full);alert('초대 문구와 코드를 복사했어요. 카카오톡 대화에 붙여넣어 보내세요.')}}catch(e){if(e.name!=='AbortError'){await copyText(full);alert('공유 메뉴를 열지 못했어요. 초대 문구와 코드를 복사했습니다.')}}}
 function copyInvite(code){copyText(code).then(()=>alert('초대 코드를 복사했어요.'))}
 function acceptInvite(){let raw=document.getElementById('inviteCode').value.trim(),x=invitePayload(raw);if(!x)return alert('초대 코드가 올바르지 않아요. 초대장에 있는 IEUM- 코드 전체를 붙여넣어 주세요.');acceptLinkInvite(x.id,x.name)}
-function admin(){return `<div class="admin"><div class="between"><h2>테스트 패널 <span class="tiny">v0.1.0</span></h2><button class="close" onclick="closeAdmin()">×</button></div><div class="smalltxt">가상 상태만 변경됩니다.</div><h3>사용자 관점</h3><select id="userSelect" onchange="S.currentUser=this.value;save();render()">${S.users.map(u=>`<option value="${u.id}" ${u.id===S.currentUser?'selected':''}>${u.name} · ${u.role}</option>`).join('')}</select><h3>테스트 날짜 <span class="tiny">${S.testDate}</span></h3><input type="date" class="input" value="${S.testDate}" onchange="setDate(this.value)"><div class="adminrow">${[['오늘',0],['1일 후',1],['7일 후',7],['1개월 후',30],['3개월 후',90],['입학 시즌','03-10'],['어버이날','05-08'],['스승의 날','05-15'],['연말','12-24']].map(([n,d])=>`<button class="pill" onclick="setQuick('${d}')">${n}</button>`).join('')}</div><h3>AI 테스트</h3><textarea id="adminText" placeholder="분석할 대화를 붙여넣거나 직접 작성하세요"></textarea><div class="adminrow"><button class="btn small" onclick="testAI('relation')">인연 분석</button><button class="btn small" onclick="testAI('memory')">추억 분석</button><button class="btn soft small" onclick="generateRec()">연락 추천</button></div><div id="adminResult" class="smalltxt"></div><h3>가입·구독</h3><div class="adminrow"><button class="pill" onclick="invites()">초대 관리</button><button class="pill" onclick="subscription()">구독 모드</button><button class="pill" onclick="expireTrial()">체험 종료</button></div><h3>데이터 관리</h3><div class="adminrow"><button class="pill" onclick="exportData()">JSON 내보내기</button><button class="pill" onclick="document.getElementById('importFile').click()">JSON 불러오기</button><input id="importFile" type="file" accept="application/json" class="hidden" onchange="importData(this)"><button class="pill" onclick="sampleData()">가상 인물 추가 안 함</button></div><div class="adminrow"><button class="pill" onclick="clearPosts()">게시물 초기화</button><button class="pill" onclick="clearChats()">채팅 초기화</button><button class="pill" onclick="resetAll()">전체 초기화</button></div><h3>현재 상태</h3><div class="smalltxt">사용자: ${user(S.currentUser).name} · 날짜: ${S.testDate}<br>가입: 초대/동반 테스트 · 구독: ${S.subscription.status}<br>AI: ${S.settings.ai?'사용':'해제'} / 동의 ${S.settings.aiConsent?'있음':'없음'}</div><div class="log">${S.logs.slice(0,8).map(esc).join('<br>')||'아직 기록 없음'}</div></div>`}function openAdmin(){document.getElementById('adminroot').innerHTML=admin();applyEditOverrides()}function closeAdmin(){document.getElementById('adminroot').innerHTML=''}function setDate(d){S.testDate=d;save();render();openAdmin()}function setQuick(v){let d=typeof v==='number'?offset(new Date().toISOString().slice(0,10),v):S.testDate.slice(0,4)+'-'+v;S.testDate=d;save();render();openAdmin()}function testAI(t){let txt=document.getElementById('adminText').value;if(!txt)return alert('분석할 내용을 입력해주세요.');let r=analyzeText(txt,active().with);document.getElementById('adminResult').innerHTML=r.blocked?'분석 차단: AI 사용 또는 동의를 확인하세요.':t==='memory'?`추억 후보: ${r.memory.map(m=>m.title).join(', ')||'대화에서 추억 후보를 찾지 못했어요.'} <button class="pill" onclick="saveAnalyzedMemory()">저장</button>`:`관계 제안: ${r.group} · 확신도 ${r.confidence}<br>${r.reason} <button class="pill" onclick="acceptAI('${active().with}','${S.groups.find(g=>g.name===r.group)?.id||''}','${r.group}','[]')">수락</button> <button class="pill" onclick="document.getElementById('adminResult').innerHTML='제안을 거절했어요.'">거절</button>`;log(`관리자 AI ${t} 분석 실행`)}function saveAnalyzedMemory(){let text=document.getElementById('adminText').value;let r=analyzeText(text,active().with);let made=r.memory.map(x=>({...x,id:'m_'+Date.now()+'_'+Math.random().toString(36).slice(2,5)}));S.memories.unshift(...made);save();made.forEach(function(mm){try{ieumFsSaveMemory(mm)}catch(e){}});document.getElementById('adminResult').textContent='추억 저장 완료'}function generateRec(){let ids=recs();document.getElementById('adminResult').innerHTML='추천: '+ids.map(id=>user(id).name).join(', ')+' · 날짜 및 연락 주기를 반영했어요.';log('테스트 연락 추천 생성')}function expireTrial(){S.testDate=S.subscription.end;save();render();openAdmin();log('무료 체험 종료 시점으로 이동')}function exportData(){let b=new Blob([JSON.stringify(S,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='ieum-test-data.json';a.click();URL.revokeObjectURL(a.href)}function importData(input){let f=input.files[0];if(!f)return;let r=new FileReader;r.onload=()=>{try{let x=JSON.parse(r.result);if(!x.users||!x.groups)throw 0;S=x;save();render();openAdmin();alert('데이터를 불러왔어요.')}catch{alert('이음 JSON 파일을 확인해주세요.')}};r.readAsText(f)}function clearPosts(){if(confirm('게시물과 댓글을 초기화할까요?')){S.posts=[];save();render();openAdmin()}}function clearChats(){if(confirm('채팅 내용을 초기화할까요?')){S.messages.forEach(c=>c.msgs=[]);save();render();openAdmin()}}function resetAll(){if(confirm('이 계정의 인연, 게시물, 채팅, 추억 데이터를 모두 지울까요?')){var u=ieumAuthUser();S=blankState();S.currentUser=u?u.uid:'';ensureAccountUser(u||S.currentUser);save();render();openAdmin()}}function sampleData(){alert('가상 인물 데이터는 비활성화되어 있어요. 실제 계정으로 친구를 초대해 추가하세요.')}function openModal(html){document.getElementById('modalroot').innerHTML=`<div class="modalback" onclick="if(event.target===this)closeModal()"><div class="modal">${html}</div></div>`;applyEditOverrides()}function closeModal(){document.getElementById('modalroot').innerHTML=''}function esc(x){return String(x||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}/* ============================================================
+function admin(){return `<div class="admin"><div class="between"><h2>테스트 패널 <span class="tiny">v0.1.0</span></h2><button class="close" onclick="closeAdmin()">×</button></div><div class="smalltxt">가상 상태만 변경됩니다.</div><h3>사용자 관점</h3><select id="userSelect" onchange="S.currentUser=this.value;save();render()">${S.users.map(u=>`<option value="${u.id}" ${u.id===S.currentUser?'selected':''}>${u.name} · ${u.role}</option>`).join('')}</select><h3>테스트 날짜 <span class="tiny">${S.testDate}</span></h3><input type="date" class="input" value="${S.testDate}" onchange="setDate(this.value)"><div class="adminrow">${[['오늘',0],['1일 후',1],['7일 후',7],['1개월 후',30],['3개월 후',90],['입학 시즌','03-10'],['어버이날','05-08'],['스승의 날','05-15'],['연말','12-24']].map(([n,d])=>`<button class="pill" onclick="setQuick('${d}')">${n}</button>`).join('')}</div><h3>AI 테스트</h3><textarea id="adminText" placeholder="분석할 대화를 붙여넣거나 직접 작성하세요"></textarea><div class="adminrow"><button class="btn small" onclick="testAI('relation')">인연 분석</button><button class="btn small" onclick="testAI('memory')">추억 분석</button><button class="btn soft small" onclick="generateRec()">연락 추천</button></div><div id="adminResult" class="smalltxt"></div><h3>🐾 강아지 산책 수다</h3><div class="adminrow"><button class="pill" onclick="ieumCheckinAdminSim('잠실',2)">📍 위치 시뮬레이션: 잠실 · 2시간</button><button class="pill" onclick="ieumCheckinAdminSim('강남',2)">📍 강남 · 2시간</button><button class="pill" onclick="ieumCheckinAdminSimClear()">시뮬레이션 지우기</button><button class="pill" onclick="closeAdmin();S.tab='home';render();ieumCheckinOpen()">🐾 오늘 만난 인연 톡 열기</button></div><h3>가입·구독</h3><div class="adminrow"><button class="pill" onclick="invites()">초대 관리</button><button class="pill" onclick="subscription()">구독 모드</button><button class="pill" onclick="expireTrial()">체험 종료</button></div><h3>데이터 관리</h3><div class="adminrow"><button class="pill" onclick="exportData()">JSON 내보내기</button><button class="pill" onclick="document.getElementById('importFile').click()">JSON 불러오기</button><input id="importFile" type="file" accept="application/json" class="hidden" onchange="importData(this)"><button class="pill" onclick="sampleData()">가상 인물 추가 안 함</button></div><div class="adminrow"><button class="pill" onclick="clearPosts()">게시물 초기화</button><button class="pill" onclick="clearChats()">채팅 초기화</button><button class="pill" onclick="resetAll()">전체 초기화</button></div><h3>현재 상태</h3><div class="smalltxt">사용자: ${user(S.currentUser).name} · 날짜: ${S.testDate}<br>가입: 초대/동반 테스트 · 구독: ${S.subscription.status}<br>AI: ${S.settings.ai?'사용':'해제'} / 동의 ${S.settings.aiConsent?'있음':'없음'}</div><div class="log">${S.logs.slice(0,8).map(esc).join('<br>')||'아직 기록 없음'}</div></div>`}function openAdmin(){document.getElementById('adminroot').innerHTML=admin();applyEditOverrides()}function closeAdmin(){document.getElementById('adminroot').innerHTML=''}function setDate(d){S.testDate=d;save();render();openAdmin()}function setQuick(v){let d=typeof v==='number'?offset(new Date().toISOString().slice(0,10),v):S.testDate.slice(0,4)+'-'+v;S.testDate=d;save();render();openAdmin()}function testAI(t){let txt=document.getElementById('adminText').value;if(!txt)return alert('분석할 내용을 입력해주세요.');let r=analyzeText(txt,active().with);document.getElementById('adminResult').innerHTML=r.blocked?'분석 차단: AI 사용 또는 동의를 확인하세요.':t==='memory'?`추억 후보: ${r.memory.map(m=>m.title).join(', ')||'대화에서 추억 후보를 찾지 못했어요.'} <button class="pill" onclick="saveAnalyzedMemory()">저장</button>`:`관계 제안: ${r.group} · 확신도 ${r.confidence}<br>${r.reason} <button class="pill" onclick="acceptAI('${active().with}','${S.groups.find(g=>g.name===r.group)?.id||''}','${r.group}','[]')">수락</button> <button class="pill" onclick="document.getElementById('adminResult').innerHTML='제안을 거절했어요.'">거절</button>`;log(`관리자 AI ${t} 분석 실행`)}function saveAnalyzedMemory(){let text=document.getElementById('adminText').value;let r=analyzeText(text,active().with);let made=r.memory.map(x=>({...x,id:'m_'+Date.now()+'_'+Math.random().toString(36).slice(2,5)}));S.memories.unshift(...made);save();made.forEach(function(mm){try{ieumFsSaveMemory(mm)}catch(e){}});document.getElementById('adminResult').textContent='추억 저장 완료'}function generateRec(){let ids=recs();document.getElementById('adminResult').innerHTML='추천: '+ids.map(id=>user(id).name).join(', ')+' · 날짜 및 연락 주기를 반영했어요.';log('테스트 연락 추천 생성')}function expireTrial(){S.testDate=S.subscription.end;save();render();openAdmin();log('무료 체험 종료 시점으로 이동')}function exportData(){let b=new Blob([JSON.stringify(S,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='ieum-test-data.json';a.click();URL.revokeObjectURL(a.href)}function importData(input){let f=input.files[0];if(!f)return;let r=new FileReader;r.onload=()=>{try{let x=JSON.parse(r.result);if(!x.users||!x.groups)throw 0;S=x;save();render();openAdmin();alert('데이터를 불러왔어요.')}catch{alert('이음 JSON 파일을 확인해주세요.')}};r.readAsText(f)}function clearPosts(){if(confirm('게시물과 댓글을 초기화할까요?')){S.posts=[];save();render();openAdmin()}}function clearChats(){if(confirm('채팅 내용을 초기화할까요?')){S.messages.forEach(c=>c.msgs=[]);save();render();openAdmin()}}function resetAll(){if(confirm('이 계정의 인연, 게시물, 채팅, 추억 데이터를 모두 지울까요?')){var u=ieumAuthUser();S=blankState();S.currentUser=u?u.uid:'';ensureAccountUser(u||S.currentUser);save();render();openAdmin()}}function sampleData(){alert('가상 인물 데이터는 비활성화되어 있어요. 실제 계정으로 친구를 초대해 추가하세요.')}function openModal(html){document.getElementById('modalroot').innerHTML=`<div class="modalback" onclick="if(event.target===this)closeModal()"><div class="modal">${html}</div></div>`;applyEditOverrides()}function closeModal(){document.getElementById('modalroot').innerHTML=''}function esc(x){return String(x||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}/* ============================================================
    IEUM 외부 연동 (2번 카카오 JS SDK · 3번 Google OAuth/Gmail)
    - 설정값은 이 스크립트 맨 위의 window.IEUM_INTEGRATIONS 하나만 채우면 된다.
    - 여기에는 공개 가능한 키(JavaScript 키, OAuth 2.0 웹 클라이언트 ID)만 둔다.
@@ -1745,6 +2240,15 @@ function ieumFsMemoryPayload(m){
   if(typeof m.emoji==='string'&&m.emoji)p.emoji=m.emoji;
   if(typeof m.tint==='number')p.tint=m.tint;
   if(typeof m.quote==='number')p.quote=m.quote;
+  /* 강아지 산책 수다 구조화 필드(선택) */
+  if(m.checkin)p.checkin=true;
+  if(m.location)p.location=String(m.location);
+  if(m.place)p.place=String(m.place);
+  if(m.menu)p.menu=String(m.menu);
+  if(m.occasion)p.occasion=String(m.occasion);
+  if(m.lifeStage)p.lifeStage=String(m.lifeStage);
+  if(m.militaryRank)p.militaryRank=String(m.militaryRank);
+  if(m.friendName)p.friendName=String(m.friendName);
   return p;
 }
 function ieumFsMemoryFromDoc(id,d){
@@ -1762,6 +2266,14 @@ function ieumFsMemoryFromDoc(id,d){
   if(typeof d.emoji==='string'&&d.emoji)m.emoji=d.emoji;
   if(typeof d.tint==='number')m.tint=d.tint;
   if(typeof d.quote==='number')m.quote=d.quote;
+  if(d.checkin)m.checkin=true;
+  if(d.location)m.location=String(d.location);
+  if(d.place)m.place=String(d.place);
+  if(d.menu)m.menu=String(d.menu);
+  if(d.occasion)m.occasion=String(d.occasion);
+  if(d.lifeStage)m.lifeStage=String(d.lifeStage);
+  if(d.militaryRank)m.militaryRank=String(d.militaryRank);
+  if(d.friendName)m.friendName=String(d.friendName);
   return m;
 }
 function ieumFsSaveMemory(m){
@@ -2818,6 +3330,576 @@ function ieumSaveDaily(){
   S.tab='moments';
   render();
   try{ var bar=document.querySelector('.dailyBar'); if(bar&&bar.scrollIntoView) bar.scrollIntoView({block:'start'}); }catch(e){}
+}
+
+/* ============================================================
+   IEUM 강아지 산책 수다 — UI
+   - 홈 「오늘」: 트리거가 있을 때만 나타나는 강아지 체크인 카드 + 항상 보이는 런처
+   - 🐾 3턴 강아지 대화 모달(탭 2~3번) / ✏️ 한 줄 자유 입력(결정적 파서)
+   - 위치 알림 시뮬레이션(잠실·강남·송파 등 프리셋) + 브라우저 Geolocation(선택)
+   ============================================================ */
+var IEUM_PCX = null;
+var IEUM_PCX_SIM_PRESETS = [['잠실', 2], ['강남', 2], ['송파', 2]];
+
+function ieumPcxStageShort(c){
+  if (!c) return '';
+  if (!c.lifeStage) return '';
+  return c.lifeStage === '군인' && c.militaryRank ? ('군인·' + c.militaryRank) : c.lifeStage;
+}
+function ieumPcxHasFriend(p){
+  return !!(p.friendId || (p.newFriend && String(p.friendName || '').trim()));
+}
+function ieumPcxFriendLabel(p){
+  if (p.friendId) { try { return user(p.friendId).name; } catch (e) {} }
+  if (p.friendName) return p.friendName;
+  return p.friendId === 'self' ? '나 혼자' : '';
+}
+function ieumPcxAreaLabel(p){ return p.area || ''; }
+function ieumPcxPlaces(p){
+  var a = ieumCheckinAreaByLabel(p.area);
+  if (a) return a.places.slice();
+  var d = IEUM_CHECKIN_AREAS[0];
+  return d.places.slice();
+}
+function ieumPcxFresh(opts){
+  opts = opts || {};
+  var tr = { on: false, reason: 'none' };
+  try { tr = ieumCheckinTrigger(); } catch (e) {}
+  var st = {};
+  try { st = ieumCheckinState(); } catch (e) {}
+  var sim = (st && st.sim && st.sim.date === ieumCheckinToday()) ? st.sim : null;
+  var area = opts.area || tr.area && tr.area.label || (tr.reason === 'location' && sim && sim.area) || '';
+  if (!area && sim && sim.area) area = sim.area;
+  var opening = opts.opening || tr.line || '멍! 오늘 누구랑 좋은 시간 보내고 오셨나요?';
+  return {
+    turn: 1, textFirst: !!opts.textFirst, date: ieumCheckinToday(),
+    friendId: '', friendName: '', newFriend: false,
+    occasion: '', area: area, hours: (tr.reason === 'location' && tr.hours) || (sim && sim.hours) || 0,
+    place: '', menu: '', lifeStage: '', militaryRank: '',
+    note: '', customPlace: false, customMenu: false, source: 'chips', saved: null,
+    opening: opening, line: opening, echo: [], reaction: ''
+  };
+}
+function ieumCheckinOpen(opts){
+  IEUM_PCX = ieumPcxFresh(opts || {});
+  ieumCheckinRenderModal();
+  if (IEUM_PCX.textFirst) {
+    setTimeout(function(){ try { var el = document.getElementById('pcxFreeInput'); if (el) el.focus(); } catch (e) {} }, 30);
+  }
+}
+function ieumCheckinOpenText(){ ieumCheckinOpen({ textFirst: true }); }
+function ieumCheckinClose(){
+  IEUM_PCX = null;
+  try { closeModal(); } catch (e) {}
+  try { render(); } catch (e) {}
+}
+function ieumCheckinRenderModal(){
+  var p = IEUM_PCX; if (!p) return;
+  var mr = document.getElementById('modalroot');
+  if (!mr) return;
+  mr.innerHTML = '<div class="modalback" onclick="if(event.target===this)ieumCheckinClose()"><div class="modal pcxModal">' + ieumCheckinModalHtml(p) + '</div></div>';
+  try { applyEditOverrides(); } catch (e) {}
+}
+
+/* ---------- 홈 카드 ---------- */
+function ieumCheckinSection(){
+  var td = ieumCheckinToday();
+  var st = ieumCheckinState();
+  var tr = { on: false, reason: 'none' };
+  try { tr = ieumCheckinTrigger(); } catch (e) {}
+  var h = '<section class="section pcxSec" id="ieumCheckinSec">';
+  if (tr.on) {
+    var kick = tr.reason === 'location' ? '📍 위치 알림 · 잠깐 한마디' : (tr.reason === 'weekend' ? '🌙 주말 · 잠깐 한마디' : '🐾 잠깐 한마디');
+    h += '<div class="pcxCard" id="pcxCard">' +
+      '<span class="pcxPup">' + ieumPupSvg(88) + '</span>' +
+      '<div class="pcxBody">' +
+        '<span class="pcxKicker">' + kick + '</span>' +
+        '<div class="pcxLine">' + esc(tr.line) + '</div>' +
+        '<div class="pcxSub">탭 2~3번이면 돼요 · 강아지가 조용히 물어볼게요 · 언제든 패스할 수 있어요</div>' +
+        '<div class="pcxActions">' +
+          '<button type="button" class="pcxBtn" onclick="ieumCheckinOpen()">🐾 이야기하기</button>' +
+          '<button type="button" class="pcxBtn line" onclick="ieumCheckinOpenText()">✏️ 한 줄로 말하기</button>' +
+          '<button type="button" class="pcxBtn line" onclick="ieumCheckinUseGeo()">📍 위치로 찾기</button>' +
+          '<button type="button" class="pcxBtn line" onclick="ieumCheckinPass()">오늘은 패스</button>' +
+        '</div>' +
+      '</div></div>';
+  } else if (tr.reason === 'done' && st && st.lastDoneTitle) {
+    h += '<div class="pcxDone" id="pcxDone">🐾 오늘의 인연 기록 완료 · <strong>' + esc(st.lastDoneTitle) + '</strong>' +
+      (st.lastDoneFriendId ? '<button type="button" class="pill" onclick="openChat(\'' + esc(st.lastDoneFriendId) + '\')">채팅에서 편지 보기</button>' : '') +
+      '</div>';
+  }
+  h += '<div class="pcxLaunch">' +
+    '<button type="button" class="pcxBtn soft tiny" onclick="ieumCheckinOpen()">🐾 오늘 만난 인연 톡</button>' +
+    '<button type="button" class="pcxBtn line tiny" onclick="ieumCheckinSimMenu()">📍 위치 알림 시뮬레이션</button>' +
+    (st && st.sim && st.sim.date === td ? '<span class="tiny">시뮬레이션: ' + esc(st.sim.area) + ' 근처 · ' + esc(st.sim.hours) + '시간 체류</span>' : '') +
+    '</div></section>';
+  return h;
+}
+function ieumCheckinPass(){
+  var st = ieumCheckinState();
+  st.passDate = ieumCheckinToday();
+  try { save(); } catch (e) {}
+  try { log('강아지 산책 수다 · 오늘은 패스'); } catch (e) {}
+  try { render(); } catch (e) {}
+  try { ieumBoardToast('오늘은 살며시 물러날게요 🐾'); } catch (e) {}
+}
+/* ---------- 위치 트리거(시뮬레이션·브라우저 위치) ---------- */
+function ieumCheckinSimSet(area, hours){
+  var st = ieumCheckinState();
+  st.sim = { area: String(area || '잠실'), hours: Number(hours) || 2, date: ieumCheckinToday() };
+  if (st.passDate === ieumCheckinToday()) st.passDate = '';
+  try { save(); } catch (e) {}
+  try { log('위치 알림 시뮬레이션 · ' + st.sim.area + ' 근처 ' + st.sim.hours + '시간 체류'); } catch (e) {}
+  try { if (S.tab !== 'home') S.tab = 'home'; } catch (e) {}
+  try { render(); } catch (e) {}
+  try { ieumBoardToast('📍 ' + st.sim.area + ' 근처 · ' + st.sim.hours + '시간 체류 (시뮬레이션)'); } catch (e) {}
+}
+function ieumCheckinSimClear(){
+  var st = ieumCheckinState();
+  st.sim = null;
+  try { save(); } catch (e) {}
+  try { render(); } catch (e) {}
+  try { ieumBoardToast('위치 시뮬레이션을 껐어요'); } catch (e) {}
+}
+function ieumCheckinAdminSim(area, hours){
+  ieumCheckinSimSet(area, hours);
+  try { openAdmin(); } catch (e) {}
+}
+function ieumCheckinAdminSimClear(){
+  ieumCheckinSimClear();
+  try { openAdmin(); } catch (e) {}
+}
+function ieumCheckinSimMenu(msg){
+  var h = '<div class="between"><h2 style="margin:0">📍 위치 알림 시뮬레이션</h2><button class="close" type="button" onclick="closeModal()">×</button></div>' +
+    '<div class="smalltxt" style="margin:4px 0 10px">' + esc(msg || '실제 백그라운드 GPS는 네이티브 앱 감싸개가 필요해요. 여기서는 체류 위치 알림을 시뮬레이션으로 흉내 내요.') + '</div>' +
+    '<div class="pcxChips">' +
+      IEUM_PCX_SIM_PRESETS.map(function(x){ return '<button type="button" class="pcxChip" onclick="closeModal();ieumCheckinSimSet(\'' + x[0] + '\',' + x[1] + ')">📍 ' + x[0] + ' 근처 · ' + x[1] + '시간 체류</button>'; }).join('') +
+    '</div>' +
+    '<div class="actions"><button type="button" class="pcxBtn line" onclick="closeModal();ieumCheckinSimClear()">시뮬레이션 끄기</button>' +
+    '<button type="button" class="pcxBtn line" onclick="closeModal();ieumCheckinUseGeo()">📍 브라우저 위치 권한으로 찾기</button></div>' +
+    '<div class="smalltxt" style="margin-top:8px">위치 권한을 허용하면 지금 있는 동네(잠실·강남·송파 등)를 찾아 같은 카드를 띄워 드려요.</div>';
+  try { openModal(h); } catch (e) {}
+}
+function ieumCheckinUseGeo(){
+  try {
+    if (!navigator || !navigator.geolocation) { ieumCheckinSimMenu('이 브라우저에서는 위치를 쓸 수 없어 시뮬레이션으로 골라 주세요.'); return; }
+    try { ieumBoardToast('위치를 확인하고 있어요…'); } catch (e) {}
+    navigator.geolocation.getCurrentPosition(function(pos){
+      var a = ieumCheckinAreaByCoords(pos.coords.latitude, pos.coords.longitude);
+      ieumCheckinSimSet(a ? a.label : '근처', 2);
+    }, function(){
+      ieumCheckinSimMenu('위치 권한이 없어요. 시뮬레이션으로 골라 주세요.');
+    }, { timeout: 8000, maximumAge: 60000 });
+  } catch (e) { ieumCheckinSimMenu('위치를 확인하지 못했어요. 시뮬레이션으로 골라 주세요.'); }
+}
+
+/* ---------- 모달 렌더 ---------- */
+function ieumCheckinModalHtml(p){
+  var pup = ieumPupSvg(48);
+  var h = '';
+  var stepTxt = p.turn === 5 ? '저장 완료' : (p.turn === 4 ? '기억 카드 미리보기' : ('STEP ' + p.turn + ' / 3'));
+  h += '<div class="between"><span class="pcxStepTop">🐾 강아지 산책 수다 · ' + stepTxt + '</span><button class="close" type="button" onclick="ieumCheckinClose()">×</button></div>';
+  h += '<div class="pcxBubbles">';
+  h += '<div class="pcxBub"><span class="pcxMiniPup">' + pup + '</span><div class="pcxBubble">' + esc(p.line || p.opening) + '</div></div>';
+  (p.echo || []).forEach(function(e){
+    if (!e) return;
+    if (e.charAt(0) === '~') h += '<div class="pcxBub"><span class="pcxMiniPup">' + pup + '</span><div class="pcxBubble">' + esc(e.slice(1)) + '</div></div>';
+    else h += '<div class="pcxBub me"><div class="pcxBubble">' + esc(e) + '</div></div>';
+  });
+  if (p.reaction) h += '<div class="pcxBub"><span class="pcxMiniPup">' + pup + '</span><div class="pcxBubble">' + esc(p.reaction) + '</div></div>';
+  h += '</div>';
+  if (p.turn <= 3) {
+    var dots = '';
+    for (var i = 1; i <= 3; i++) dots += '<span class="pcxDot' + (i <= p.turn ? ' on' : '') + '"></span>';
+    h += '<div class="pcxStepBar">' + dots + '</div>';
+  }
+  if (p.turn === 1) h += ieumPcxTurn1(p);
+  else if (p.turn === 2) h += ieumPcxTurn2(p);
+  else if (p.turn === 3) h += ieumPcxTurn3(p);
+  else if (p.turn === 4) h += ieumPcxPreview(p);
+  else if (p.turn === 5) h += ieumPcxSaved(p);
+  return h;
+}
+function ieumPcxTurn1(p){
+  var h = '<div class="pcxQLabel">누구랑 만났어요?</div><div class="pcxChips">';
+  (S.contacts || []).slice(0, 10).forEach(function(c){
+    var u = (typeof user === 'function') ? user(c.id) : { name: c.id, emoji: '🙂' };
+    var on = (p.friendId === c.id);
+    h += '<button type="button" class="pcxChip' + (on ? ' on' : '') + '" onclick="pcxPickFriend(\'' + c.id + '\')">' + (u.emoji || '🙂') + ' ' + esc(u.name) + (c.lifeStage ? ' <span class="pcxTag">' + esc(ieumPcxStageShort(c)) + '</span>' : '') + '</button>';
+  });
+  h += '<button type="button" class="pcxChip' + (p.friendId === 'self' ? ' on' : '') + '" onclick="pcxPickSelf()">🙂 나 혼자</button>';
+  h += '<button type="button" class="pcxChip add' + (p.newFriend ? ' on' : '') + '" onclick="pcxNewFriendToggle()">＋ 새 인연</button>';
+  h += '</div>';
+  if (p.newFriend) {
+    h += '<div class="pcxType"><input class="input" id="pcxNewName" placeholder="새 인연 이름 (예: 민수)" value="' + esc(p.friendName || '') + '" onkeydown="if(event.key===\'Enter\')pcxNewFriendSave()"><button type="button" class="pcxBtn" onclick="pcxNewFriendSave()">이 이름으로</button></div>';
+  }
+  h += '<div class="pcxQLabel">어떤 자리였어요?</div><div class="pcxChips">';
+  IEUM_CHECKIN_OCCASION_CHIPS.forEach(function(o){
+    h += '<button type="button" class="pcxChip' + (p.occasion === o ? ' on' : '') + '" onclick="pcxPickOccasion(\'' + o + '\')">' + esc(o) + '</button>';
+  });
+  h += '</div>';
+  h += '<div class="pcxType"><input class="input" id="pcxFreeInput" placeholder="한 줄로 말해도 돼요 · 예) 잠실서 휴가 나온 민수랑 감자탕 먹었어" onkeydown="if(event.key===\'Enter\')pcxFreeText()"><button type="button" class="pcxBtn soft" onclick="pcxFreeText()">한 줄로 말하기</button></div>';
+  if (ieumPcxHasFriend(p) && p.occasion) {
+    h += '<div class="actions"><button type="button" class="pcxBtn" onclick="pcxGo(2)">다음 · 어디서 뭐 했어요? →</button></div>';
+  }
+  h += '<div class="smalltxt" style="margin-top:8px">탭으로 골라도 되고, 한 줄로 적어도 강아지가 알아서 정리해요 🐾</div>';
+  return h;
+}
+function ieumPcxTurn2(p){
+  var h = '';
+  var simNote = (p.hours ? (' · 위치: ' + (p.area || '근처') + ' 근처 ' + p.hours + '시간 체류') : '');
+  h += '<div class="pcxQLabel">어디서였어요? <span class="tiny">' + esc(simNote) + '</span></div><div class="pcxChips">';
+  IEUM_CHECKIN_AREAS.slice(0, 6).forEach(function(a){
+    h += '<button type="button" class="pcxChip' + (p.area === a.label ? ' on' : '') + '" onclick="pcxPickArea(\'' + a.label + '\')">' + esc(a.label) + '</button>';
+  });
+  h += '</div>';
+  var places = ieumPcxPlaces(p);
+  h += '<div class="pcxChips" style="margin-top:7px">';
+  places.forEach(function(pl){
+    h += '<button type="button" class="pcxChip' + (p.place === pl ? ' on' : '') + '" onclick="pcxPickPlace(\'' + esc(pl).replace(/'/g, '') + '\')">📍 ' + esc(pl) + '</button>';
+  });
+  h += '<button type="button" class="pcxChip add' + (p.customPlace ? ' on' : '') + '" onclick="pcxCustomPlaceOpen()">✏️ 직접 입력</button>';
+  h += '</div>';
+  if (p.customPlace) {
+    h += '<div class="pcxType"><input class="input" id="pcxCustomPlace" placeholder="장소 이름 (예: 주은감자탕)" value="' + esc(p.place || '') + '" onkeydown="if(event.key===\'Enter\')pcxCustomPlaceSave()"><button type="button" class="pcxBtn" onclick="pcxCustomPlaceSave()">확인</button></div>';
+  }
+  h += '<div class="pcxQLabel">뭐 하셨어요?</div><div class="pcxChips">';
+  IEUM_CHECKIN_MENU_CHIPS.forEach(function(m){
+    h += '<button type="button" class="pcxChip' + (p.menu === m ? ' on' : '') + '" onclick="pcxPickMenu(\'' + m + '\')">' + esc(m) + '</button>';
+  });
+  h += '<button type="button" class="pcxChip add' + (p.customMenu ? ' on' : '') + '" onclick="pcxCustomMenuOpen()">✏️ 직접 입력</button>';
+  h += '</div>';
+  if (p.customMenu) {
+    h += '<div class="pcxType"><input class="input" id="pcxCustomMenu" placeholder="메뉴·활동 (예: 감자탕, 보드게임)" value="' + esc(p.menu || '') + '" onkeydown="if(event.key===\'Enter\')pcxCustomMenuSave()"><button type="button" class="pcxBtn" onclick="pcxCustomMenuSave()">확인</button></div>';
+  }
+  if (p.place && p.menu) {
+    h += '<div class="actions"><button type="button" class="pcxBtn" onclick="pcxGo(3)">다음 · 친구 요즘 상태 →</button></div>';
+  }
+  h += '<div class="actions"><button type="button" class="pcxBtn line small2" onclick="pcxBack(1)">← 이전</button></div>';
+  return h;
+}
+function ieumPcxTurn3(p){
+  var who = ieumPcxFriendLabel(p) || '친구';
+  var h = '<div class="pcxQLabel">' + esc(who) + '님 요즘 어떤 시기예요? <span class="tiny">(하나만 눌러도 돼요 · 몰라도 넘어갈 수 있어요)</span></div><div class="pcxChips">';
+  IEUM_CHECKIN_STAGE_CHIPS.forEach(function(x){
+    h += '<button type="button" class="pcxChip' + (p.lifeStage === x.key && (x.key !== '군인' || p.militaryRank) ? ' on' : '') + '" onclick="pcxPickLifeStage(\'' + x.key + '\')">' + x.emoji + ' ' + esc(x.key) + '</button>';
+  });
+  h += '<button type="button" class="pcxChip add" onclick="pcxSkipStage()">넘어가기 →</button>';
+  h += '</div>';
+  if (p.lifeStage === '군인') {
+    h += '<div class="pcxQLabel">계급은 어느 정도예요?</div><div class="pcxChips">';
+    IEUM_CHECKIN_RANKS.forEach(function(r){
+      h += '<button type="button" class="pcxChip' + (p.militaryRank === r ? ' on' : '') + '" onclick="pcxPickRank(\'' + r + '\')">' + r + '</button>';
+    });
+    h += '<button type="button" class="pcxChip add" onclick="pcxPickRank(\'\')">계급은 몰라요 →</button>';
+    h += '</div>';
+  }
+  h += '<div class="actions"><button type="button" class="pcxBtn line small2" onclick="pcxBack(2)">← 이전</button></div>';
+  h += '<div class="smalltxt" style="margin-top:6px">이 상태는 다음에 강아지가 그 사람에게 딱 맞는 편지 주제를 고를 때 쓰여요.</div>';
+  return h;
+}
+function ieumPcxPreview(p){
+  var whoTxt = ieumPcxFriendLabel(p) || '나 혼자';
+  var whoNote = p.friendId === 'self' ? '나 혼자' : (p.newFriend && !p.friendId ? '새 인연 · ' + p.friendName : (p.friendId ? '인연' : '—'));
+  var whereTxt = [p.area, p.place].filter(Boolean).join(' · ') || '—';
+  var stageTxt = p.lifeStage ? (p.lifeStage + (p.militaryRank ? ' · ' + p.militaryRank : '')) : '—';
+  var h = '<div class="pcxPreview"><h3>저장할 기억 카드</h3>';
+  h += '<div class="pcxPvRow"><span class="pcxPvK">언제</span><span class="pcxPvV">' + esc(String(p.date || ieumCheckinToday()).replace(/-/g, '.')) + '</span></div>';
+  h += '<div class="pcxPvRow"><span class="pcxPvK">누구</span><span class="pcxPvV">' + esc(whoTxt) + ' <span class="tiny">(' + esc(whoNote) + ')</span></span></div>';
+  h += '<div class="pcxPvRow"><span class="pcxPvK">어디</span><span class="pcxPvV">' + esc(whereTxt) + '</span></div>';
+  h += '<div class="pcxPvRow"><span class="pcxPvK">메뉴·활동</span><span class="pcxPvV">' + esc(p.menu || '—') + '</span></div>';
+  h += '<div class="pcxPvRow"><span class="pcxPvK">상황</span><span class="pcxPvV">' + esc(p.occasion || '—') + '</span></div>';
+  h += '<div class="pcxPvRow"><span class="pcxPvK">친구 상태</span><span class="pcxPvV">' + esc(stageTxt) + '</span></div>';
+  if (p.note) h += '<div class="pcxPvRow"><span class="pcxPvK">한 줄</span><span class="pcxPvV" style="font-weight:500">' + esc(p.note) + '</span></div>';
+  h += '</div>';
+  h += '<div class="actions"><button type="button" class="pcxBtn" onclick="ieumCheckinSave()">🐾 기억 카드 저장</button>' +
+    '<button type="button" class="pcxBtn line" onclick="pcxBack(1)">← 다시 고치기</button></div>';
+  h += '<div class="smalltxt" style="margin-top:8px">저장하면 추억(ieum_memories)에 남고, ' +
+    ((p.friendId || p.friendName) ? esc(ieumPcxFriendLabel(p)) + '님의 마지막 연락·만남 날짜와 상태가 오늘로 업데이트돼요.' : '나만의 기록으로 남아요.') + '</div>';
+  return h;
+}
+function ieumPcxSaved(p){
+  var c = p.saved || {};
+  var h = '<div class="pcxPreview pcxSavedCard"><h3>🐾 기억 카드를 저장했어요!</h3>' +
+    '<div style="font-weight:700">' + esc(c.title || '') + '</div>' +
+    '<div class="smalltxt" style="margin-top:4px">' + esc(String(c.date || '').replace(/-/g, '.')) + ' · ' + esc(c.text || '') + '</div></div>';
+  var sug = '';
+  try {
+    if (c.user && c.user !== S.currentUser) {
+      var ls = (ieumChatTopicSuggestions(c.user) || []).filter(function(x){ return x.kind === 'lifestage'; });
+      if (ls.length) sug = ls[0].text;
+    }
+  } catch (e) {}
+  if (sug) h += '<div class="pcxSug"><div class="pcxSugK">💌 다음에 이렇게 물어보면 좋아요</div><div>' + esc(sug) + '</div></div>';
+  h += '<div class="actions">';
+  if (c.user && c.user !== S.currentUser) h += '<button type="button" class="pcxBtn" onclick="ieumCheckinGoChat(\'' + esc(c.user) + '\')">채팅에서 편지 보기 →</button>';
+  h += '<button type="button" class="pcxBtn line" onclick="ieumCheckinClose()">닫기</button></div>';
+  return h;
+}
+
+/* ---------- 3턴 칩/입력 핸들러 ---------- */
+function pcxPickFriend(id){
+  var p = IEUM_PCX; if (!p) return;
+  p.friendId = id; p.newFriend = false; p.friendName = '';
+  try { p.friendName = user(id).name; } catch (e) { p.friendName = ''; }
+  p.echo = [];
+  if (p.turn === 1) {
+    if (p.occasion) { pcxEnterTurn2(); return; }
+    p.reaction = '';
+    p.line = '오, ' + p.friendName + '님이요! 어떤 자리였어요?';
+  }
+  ieumCheckinRenderModal();
+}
+function pcxPickSelf(){
+  var p = IEUM_PCX; if (!p) return;
+  p.friendId = 'self'; p.friendName = ''; p.newFriend = false; p.echo = [];
+  if (p.turn === 1) {
+    if (p.occasion) { pcxEnterTurn2(); return; }
+    p.line = '혼자서도 좋은 시간 보내고 오셨네요! 어떤 자리였어요?';
+  }
+  ieumCheckinRenderModal();
+}
+function pcxNewFriendToggle(){
+  var p = IEUM_PCX; if (!p) return;
+  p.newFriend = !p.newFriend; p.friendId = ''; p.friendName = p.newFriend ? p.friendName : '';
+  if (p.turn === 1) p.line = p.newFriend ? '새 인연이에요! 이름을 알려주면 기억해 둘게요 🐾' : '누구랑 만났어요?';
+  ieumCheckinRenderModal();
+  if (p.newFriend) { setTimeout(function(){ try { var el = document.getElementById('pcxNewName'); if (el) el.focus(); } catch (e) {} }, 30); }
+}
+function pcxNewFriendSave(){
+  var p = IEUM_PCX; if (!p) return;
+  var el = document.getElementById('pcxNewName');
+  var nm = String((el && el.value) || '').trim();
+  if (!nm) { try { ieumBoardToast('이름을 한 글자 이상 적어 주세요'); } catch (e) {} return; }
+  p.friendName = nm; p.friendId = ''; p.newFriend = true; p.echo = [];
+  if (p.occasion) { pcxEnterTurn2(); return; }
+  p.line = '오, ' + nm + '님이요! 어떤 자리였어요?';
+  ieumCheckinRenderModal();
+}
+function pcxPickOccasion(o){
+  var p = IEUM_PCX; if (!p) return;
+  p.occasion = o;
+  if (p.turn === 1) {
+    if (!ieumPcxHasFriend(p)) { p.line = '어떤 자리였는지 알겠어요! 누구랑 함께였나요?'; ieumCheckinRenderModal(); return; }
+    pcxEnterTurn2(); return;
+  }
+  ieumCheckinRenderModal();
+}
+function pcxEnterTurn2(){
+  var p = IEUM_PCX; if (!p) return;
+  p.turn = 2; p.customPlace = false; p.customMenu = false; p.echo = []; p.reaction = '';
+  var who = ieumPcxFriendLabel(p) || '친구';
+  p.echo.push((who === '나 혼자' ? '나 혼자' : who + '님') + ' · ' + (p.occasion || '만남'));
+  p.line = '어디서 뭐 하셨어요? ' + (p.area ? p.area + ' 근처면 아래에서 눌러도 돼요!' : '동네를 고르고 어디서 무엇을 했는지 눌러 주세요.');
+  ieumCheckinRenderModal();
+}
+function pcxPickArea(label){
+  var p = IEUM_PCX; if (!p) return;
+  p.area = label; p.place = ''; p.customPlace = false;
+  p.line = label + ' 근처군요! 어디 갔었어요?';
+  ieumCheckinRenderModal();
+}
+function pcxMenuReaction(p){
+  if (!p.place && p.area === '잠실' && p.menu === '감자탕') return '오 혹시 주은감자탕 갔나요? 맞으면 아래 주은감자탕을 눌러 주세요 멍!';
+  if (IEUM_CHECKIN_MEAL_MENUS[p.menu]) return '맛있었겠다! 다음에는 저도 한입만 줘요 멍멍 🐾';
+  if (p.menu === '커피/디저트') return '카페 수다라니, 저도 옆자리에 앉아 있고 싶어요 멍!';
+  if (p.menu) return '좋은 시간 보내고 오셨네요 멍!';
+  return '';
+}
+function pcxAfterPlaceMenu(p){
+  if (p.place && p.menu) { pcxEnterTurn3(); return true; }
+  return false;
+}
+function pcxPickPlace(place){
+  var p = IEUM_PCX; if (!p) return;
+  p.place = place; p.customPlace = false;
+  var inferred = ieumCheckinMenuFromPlace(place);
+  if (!p.menu && inferred) p.menu = inferred;
+  p.reaction = p.menu ? pcxMenuReaction(p) : (place + '! 좋은 곳 다녀오셨네요 멍!');
+  if (pcxAfterPlaceMenu(p)) return;
+  ieumCheckinRenderModal();
+}
+function pcxCustomPlaceOpen(){
+  var p = IEUM_PCX; if (!p) return;
+  p.customPlace = true; p.place = ''; p.reaction = '';
+  ieumCheckinRenderModal();
+  setTimeout(function(){ try { var el = document.getElementById('pcxCustomPlace'); if (el) el.focus(); } catch (e) {} }, 30);
+}
+function pcxCustomPlaceSave(){
+  var p = IEUM_PCX; if (!p) return;
+  var el = document.getElementById('pcxCustomPlace');
+  var v = String((el && el.value) || '').trim();
+  if (!v) return;
+  p.place = v; p.customPlace = false;
+  var inferred = ieumCheckinMenuFromPlace(v);
+  if (!p.menu && inferred) p.menu = inferred;
+  p.reaction = p.menu ? pcxMenuReaction(p) : (v + '! 좋은 곳 다녀오셨네요 멍!');
+  if (pcxAfterPlaceMenu(p)) return;
+  ieumCheckinRenderModal();
+}
+function pcxPickMenu(m){
+  var p = IEUM_PCX; if (!p) return;
+  p.menu = m; p.customMenu = false;
+  p.reaction = pcxMenuReaction(p);
+  if (p.place && p.menu) { pcxEnterTurn3(); return; }
+  ieumCheckinRenderModal();
+}
+function pcxCustomMenuOpen(){
+  var p = IEUM_PCX; if (!p) return;
+  p.customMenu = true; p.menu = ''; p.reaction = '';
+  ieumCheckinRenderModal();
+  setTimeout(function(){ try { var el = document.getElementById('pcxCustomMenu'); if (el) el.focus(); } catch (e) {} }, 30);
+}
+function pcxCustomMenuSave(){
+  var p = IEUM_PCX; if (!p) return;
+  var el = document.getElementById('pcxCustomMenu');
+  var v = String((el && el.value) || '').trim();
+  if (!v) return;
+  p.menu = v; p.customMenu = false;
+  p.reaction = p.place ? pcxMenuReaction(p) : '';
+  if (pcxAfterPlaceMenu(p)) return;
+  ieumCheckinRenderModal();
+}
+function pcxEnterTurn3(){
+  var p = IEUM_PCX; if (!p) return;
+  p.turn = 3; p.echo = [];
+  var who = ieumPcxFriendLabel(p) || '친구';
+  p.echo.push((who === '나 혼자' ? '나 혼자' : who + '님') + ' · ' + (p.occasion || '만남'));
+  p.echo.push([p.area, p.place, p.menu].filter(Boolean).join(' · '));
+  if (p.reaction) p.echo.push('~' + p.reaction);
+  p.line = '메모메모! ' + who + '님은 요즘 어떤 시기예요? 한 개만 눌러도 돼요 🐾';
+  p.reaction = '';
+  ieumCheckinRenderModal();
+}
+function pcxPickLifeStage(tag){
+  var p = IEUM_PCX; if (!p) return;
+  p.lifeStage = tag; p.militaryRank = '';
+  if (tag === '군인') { p.reaction = '군인이요! 지금쯤 계급이 어떻게 돼요?'; ieumCheckinRenderModal(); return; }
+  pcxEnterPreview();
+}
+function pcxPickRank(r){
+  var p = IEUM_PCX; if (!p) return;
+  p.lifeStage = '군인'; p.militaryRank = r || '';
+  pcxEnterPreview();
+}
+function pcxSkipStage(){
+  var p = IEUM_PCX; if (!p) return;
+  p.lifeStage = ''; p.militaryRank = '';
+  pcxEnterPreview();
+}
+function pcxEnterPreview(){
+  var p = IEUM_PCX; if (!p) return;
+  p.turn = 4; p.customPlace = false; p.customMenu = false;
+  p.echo = [];
+  var who = ieumPcxFriendLabel(p) || '친구';
+  p.echo.push((who === '나 혼자' ? '나 혼자' : who + '님') + ' · ' + (p.occasion || '만남'));
+  p.echo.push([p.area, p.place, p.menu].filter(Boolean).join(' · '));
+  if (p.lifeStage) p.echo.push((who === '나 혼자' ? '나' : who + '님') + ' · ' + p.lifeStage + (p.militaryRank ? ' · ' + p.militaryRank : ''));
+  p.line = '이렇게 기억할게요! 틀린 게 없으면 저장해 주세요 🐾';
+  p.reaction = '';
+  ieumCheckinRenderModal();
+}
+function pcxBack(n){
+  var p = IEUM_PCX; if (!p) return;
+  if (p.turn === 4 && p.source === 'text') { p.turn = 1; p.echo = []; p.line = p.opening; p.reaction = ''; ieumCheckinRenderModal(); return; }
+  p.turn = n || 1; p.echo = []; p.reaction = '';
+  if (p.turn === 1) p.line = p.opening;
+  if (p.turn === 2) { p.line = '어디서 뭐 하셨어요?'; }
+  ieumCheckinRenderModal();
+}
+function pcxFreeText(){
+  var p = IEUM_PCX; if (!p) return;
+  var el = document.getElementById('pcxFreeInput');
+  var raw = String((el && el.value) || '').trim();
+  if (!raw) { try { ieumBoardToast('한 줄로 적어 주세요 · 예) 잠실서 휴가 나온 민수랑 감자탕 먹었어'); } catch (e) {} return; }
+  var parsed = ieumCheckinParseText(raw, p.date || ieumCheckinToday());
+  p.source = 'text'; p.note = raw; p.date = parsed.date || p.date;
+  p.friendId = parsed.friendId || '';
+  p.friendName = parsed.friendName || '';
+  p.newFriend = !!(parsed.friendName && !parsed.friendId);
+  p.occasion = parsed.occasion || '';
+  if (parsed.location) { p.area = parsed.location; }
+  p.place = parsed.place || '';
+  p.menu = parsed.menu || '';
+  p.lifeStage = parsed.lifeStage || '';
+  p.militaryRank = parsed.militaryRank || '';
+  p.turn = 4; p.echo = []; p.reaction = '';
+  p.echo.push('“' + raw + '”');
+  var r = '';
+  if (p.area === '잠실' && p.menu === '감자탕') r = '오 혹시 주은감자탕 갔나요? 멍멍!';
+  else if (IEUM_CHECKIN_MEAL_MENUS[p.menu]) r = '맛있었겠다! 다음에는 저도 한입만 줘요 멍멍 🐾';
+  else if (p.menu) r = '좋은 시간 보내고 오셨네요 멍!';
+  if (r) p.echo.push('~' + r);
+  p.line = '한 줄에서 이만큼 알아들었어요! 이렇게 기억할게요 🐾';
+  ieumCheckinRenderModal();
+}
+
+/* ---------- 저장 ---------- */
+function ieumCheckinEnsureContact(name){
+  var nm = String(name || '').trim();
+  if (!nm) return null;
+  try {
+    var u = (S.users || []).find(function(x){ return x && x.name === nm; });
+    var c = u ? contact(u.id) : null;
+    if (c) return c;
+    var id = u ? u.id : ('u_' + Math.random().toString(36).slice(2, 9));
+    if (!u) { S.users.push({ id: id, name: nm, emoji: '🧑🏻', role: '새 인연' }); }
+    c = { id: id, last: S.testDate, cycle: 30, meet: S.testDate, notes: '', interest: '', groupIds: [] };
+    if (Array.isArray(S.groups) && S.groups[0]) {
+      var g = S.groups[0];
+      c.groupIds.push(g.id);
+      if (g.members.indexOf(id) === -1) g.members.push(id);
+    }
+    S.contacts.push(c);
+    return c;
+  } catch (e) { return null; }
+}
+function ieumCheckinSave(){
+  var p = IEUM_PCX; if (!p) return;
+  var td = ieumCheckinToday();
+  var friendId = p.friendId || '';
+  var friendName = p.friendName || '';
+  if (p.friendId === 'self') { friendId = ''; friendName = ''; }
+  if (!friendId && !friendName && p.newFriend && p.friendName) friendName = p.friendName;
+  if (!friendId && friendName) {
+    var cc = ieumCheckinEnsureContact(friendName);
+    if (cc) friendId = cc.id;
+  }
+  if (friendId) { try { friendName = user(friendId).name || friendName; } catch (e) {} }
+  var card = ieumCheckinMemoryCard({
+    date: p.date || td, friendId: friendId, friendName: friendName,
+    location: p.area || '', place: p.place || '', menu: p.menu || '', occasion: p.occasion || '',
+    lifeStage: p.lifeStage || '', militaryRank: p.militaryRank || ''
+  });
+  card.rawText = p.note || '';
+  S.memories = S.memories || [];
+  S.memories.unshift(card);
+  if (friendId) {
+    try {
+      var c = contact(friendId);
+      if (c) {
+        c.last = td; c.meet = td;
+        if (p.lifeStage) { c.lifeStage = p.lifeStage; c.militaryRank = p.militaryRank || ''; c.lifeStageAt = td; }
+      }
+    } catch (e) {}
+  }
+  try { if (!S.settings) S.settings = {}; S.settings.contactPrefs = ieumContactPrefsPayload(); } catch (e) {}
+  try { save(); } catch (e) {}
+  try { ieumFsSaveMemory(card); } catch (e) {}
+  try { ieumPushContactPrefs(); } catch (e) {}
+  var st = ieumCheckinState();
+  st.doneDate = td; st.lastDoneDate = td; st.lastDoneTitle = card.title; st.lastDoneFriendId = friendId || '';
+  try { save(); } catch (e) {}
+  try { log('강아지 산책 수다 저장 · ' + card.title); } catch (e) {}
+  p.saved = card; p.turn = 5; p.reaction = '';
+  ieumCheckinRenderModal();
+  try { render(); } catch (e) {}
+  try { ieumBoardToast('🐾 기억 카드를 저장했어요 · ' + card.title); } catch (e) {}
+}
+function ieumCheckinGoChat(id){
+  IEUM_PCX = null;
+  try { closeModal(); } catch (e) {}
+  try { openChat(id); } catch (e) {}
 }
 
 init();fillMessages();ieumKakaoHandleRedirect();
