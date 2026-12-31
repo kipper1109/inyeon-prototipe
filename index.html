@@ -4715,7 +4715,7 @@ function ieumPchatGeoBtnHtml(){
     else label = '📍 위치 확인 중…';
     cls += ' on';
   }
-  var fn = ctx.consent ? 'ieumPchatGeoMenu()' : 'ieumPuppyGeoEnable()';
+  var fn = ctx.consent ? 'ieumPuppyGeoMenu()' : 'ieumPuppyGeoEnable()';
   return '<button type="button" id="ieumPuppyGeoChip" class="' + cls + '" onclick="' + fn + '">' + esc(label) + '</button>';
 }
 function ieumPchatBoxHtml(){
