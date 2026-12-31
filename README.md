@@ -17,7 +17,7 @@
   - `ieum_friendships/{pairId}` — 상호 친구 관계와 양쪽 프로필
   - `ieum_chats/{pairId}/messages/{messageId}` — 채팅 메시지 (`from`, `to`, `text`, `date`, `ts`)
   - `ieum_memories/{userId}/items/{memoryId}` — 추억/일상 보드 기록 (`title`, `date`, `text`, `kind`(photo|letter), `with`, `user`, `emoji`, `tint`, `photoData`, `updatedAt`). 사진은 최대 640px·JPEG로 줄여 저장하며(보통 약 15~60KB), 문서가 700KB를 넘으면 사진을 빼고 엽서로 저장합니다.
-  - `ieum_settings/{userId}` — 가벼운 설정 (`dailyTheme`: tree|gallery, `dailyFilter`, `updatedAt`)
+  - `ieum_settings/{userId}` — 가벼운 설정 (`dailyTheme`: tree|gallery, `dailyFilter`, 선택 필드 `contactPrefs`: `{ [friendId]: { last, cycle, notes, interest } }` — 친구별 마지막 연락일·연락 주기·메모·관심사를 기기 사이에 동기화, `updatedAt`)
 - **Firestore 보안 규칙**은 로그인한 사용자(`request.auth`) 기준으로 잠겨 있습니다.
   - `ieum_users`: 읽기 = 로그인한 사용자, 쓰기 = 본인(`request.auth.uid == userId`)만
   - `ieum_friendships`, `ieum_chats`: 로그인한 사용자만 읽기·쓰기
