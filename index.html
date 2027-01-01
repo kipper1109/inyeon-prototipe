@@ -287,6 +287,7 @@
 .pchatSumItem{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:650;color:#5c5140;background:#f9efdf;border:1px solid #eddcc2;border-radius:14px;padding:3px 8px;white-space:nowrap}
 .pchatSumK{font-size:10px;font-weight:800;color:#a58b62;letter-spacing:.1px}.pchatSumV{font-weight:750;color:#4a3f30}
 .pchatSavedSub{font-size:11.5px;color:#8a7a63;line-height:1.45}
+.pchatSavedSum{font-size:12.5px;font-weight:650;color:#5c5140;line-height:1.5;margin:2px 0 4px;padding:6px 10px;background:#fbf3e2;border:1px dashed #dcc7a2;border-radius:12px}
 .pchatPvActions{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
 .pchatMiniBtn{border:1px solid #d8c6a6;background:#fffdf8;color:var(--deep);border-radius:14px;padding:5px 11px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
 .pchatMiniBtn.ghost{color:#8a7a63;border-color:#e2d5bd;background:transparent}
@@ -1940,6 +1941,18 @@ function ieumContactPrefsPayload(){
 function ieumPushContactPrefs(){
   try { if (typeof ieumFsReady === 'function' && ieumFsReady() && ieumFs.uid) ieumFsPushSettings(); } catch (e) {}
 }
+/* localPeople 를 통째로 교체 저장한다(merge 제한) — 정정으로 삭제된 '초대 전 인연'이 Firestore에 남지 않게 */
+function ieumFsReplaceLocalPeople(){
+  try {
+    if (typeof ieumFsReady !== 'function' || !ieumFsReady() || !ieumFs.uid) return false;
+    var lp = (typeof ieumLocalPeoplePayload === 'function') ? (ieumLocalPeoplePayload() || {}) : {};
+    ieumFs.db.collection('ieum_settings').doc(ieumFs.uid).set(
+      { updatedAt: Date.now(), localPeople: lp },
+      { mergeFields: ['updatedAt', 'localPeople'] }
+    ).catch(function(e){ try { console.warn('IEUM localPeople 교체 실패', e); } catch (_) {} });
+    return true;
+  } catch (e) { return false; }
+}
 function ieumApplyContactPrefs(prefs){
   var changed = false;
   try {
@@ -2173,13 +2186,14 @@ function ieumRegisterCardPeople(card, source, snap){
     }
     if (Array.isArray(card.people) && card.people.length) card.people.forEach(add);
     if (card.friendName) add(card.friendName);
-    var meta = { date: card.date || td, activity: card.activity || '', menu: card.menu || '', place: card.place || '', location: card.location || '', occasion: card.occasion || '', lifeStage: card.lifeStage || '', militaryRank: card.militaryRank || '', source: source || 'auto', snippet: '' };
+    /* lifeStage 는 여러 인연에게 번지지 않도록 여기서는 일괄 적용하지 않고, card.personStates 로 해당 인연에게만 적용한다 */
+    var meta = { date: card.date || td, activity: card.activity || '', menu: card.menu || '', place: card.place || '', location: card.location || '', occasion: card.occasion || '', lifeStage: '', militaryRank: '', source: source || 'auto', snippet: '' };
     var owner = null;
     try { if (card.user && card.user !== S.currentUser && card['with'] !== 'self') owner = contact(card.user); } catch (e) {}
     names.forEach(function(n){
       var ex = ieumFindContactByName(n);
       if (ex) {
-        if (ieumEnrichContactFromAbsorb(ex, meta, { applyLifeStage: !!(owner && owner.id === ex.id), snippet: false })) {
+        if (ieumEnrichContactFromAbsorb(ex, meta, { applyLifeStage: false, snippet: false })) {
           if (out.ids.indexOf(ex.id) === -1) out.ids.push(ex.id);
         }
         if (out.ids.indexOf(ex.id) === -1) out.ids.push(ex.id);
@@ -2194,6 +2208,22 @@ function ieumRegisterCardPeople(card, source, snap){
         if (out.ids.indexOf(r.contact.id) === -1) out.ids.push(r.contact.id);
       }
     });
+    /* 인물별 상태는 이름이 맞는 인연에게만 */
+    if (Array.isArray(card.personStates)) {
+      card.personStates.forEach(function(ps){
+        if (!ps || !ps.name || !ps.lifeStage) return;
+        var c2 = ieumFindContactByName(ps.name);
+        if (c2) { if (String(c2.lifeStage || '') !== String(ps.lifeStage)) { c2.lifeStage = String(ps.lifeStage); c2.lifeStageAt = card.date || td; } }
+        else { try { ieumLocalPersonEnsure(ps.name, { date: card.date || td, lifeStage: ps.lifeStage, source: source || 'puppy' }); } catch (e) {} }
+      });
+    }
+    if (Array.isArray(card.people) && card.people.length === 1 && card.lifeStage) {
+      var c3 = ieumFindContactByName(card.people[0]);
+      if (c3) { if (String(c3.lifeStage || '') !== String(card.lifeStage)) { c3.lifeStage = String(card.lifeStage); c3.lifeStageAt = card.date || td; } }
+    } else if ((!Array.isArray(card.people) || card.people.length === 0) && card.lifeStage && card.friendName && String(card.friendName).indexOf('·') === -1) {
+      var c4 = ieumFindContactByName(String(card.friendName));
+      if (c4) { if (String(c4.lifeStage || '') !== String(card.lifeStage)) { c4.lifeStage = String(card.lifeStage); c4.lifeStageAt = card.date || td; } }
+    }
   } catch (e) { try { console.warn('IEUM register card people', e); } catch (_) {} }
   return out;
 }
@@ -2916,6 +2946,8 @@ function ieumFsMemoryPayload(m){
   if(m.sibNote)p.sibNote=String(m.sibNote);
   if(m.siblingName)p.siblingName=String(m.siblingName);
   if(Array.isArray(m.people)&&m.people.length)p.people=m.people.map(String);
+  if(Array.isArray(m.personStates)&&m.personStates.length)p.personStates=m.personStates.filter(function(x){return x&&x.name&&x.lifeStage;}).map(function(x){return {name:String(x.name).slice(0,20),lifeStage:String(x.lifeStage).slice(0,20)};});
+  if(m.summary)p.summary=String(m.summary).slice(0,40);
   if(m.autoDeco)p.autoDeco=true;
   return p;
 }
@@ -2948,6 +2980,8 @@ function ieumFsMemoryFromDoc(id,d){
   if(d.moodNote)m.moodNote=String(d.moodNote);
   if(d.friendNote)m.friendNote=String(d.friendNote);
   if(d.detailNote)m.detailNote=String(d.detailNote);
+  if(Array.isArray(d.personStates)&&d.personStates.length)m.personStates=d.personStates.filter(function(x){return x&&x.name&&x.lifeStage;}).map(function(x){return {name:String(x.name).slice(0,20),lifeStage:String(x.lifeStage).slice(0,20)};});
+  if(d.summary)m.summary=String(d.summary).slice(0,40);
   if(d.alone)m.alone=true;
   if(d.sibNote)m.sibNote=String(d.sibNote);
   if(d.siblingName)m.siblingName=String(d.siblingName);
@@ -4986,6 +5020,43 @@ function ieumPchatFriendContext(date){
   } catch (e) {}
   return null;
 }
+/* 계절·날씨에 맞는 가벼운 양자택일 소재 */
+function ieumPchatSeasonTalk(month, area){
+  var where = area && area !== '근처' ? area + ' 쪽 ' : '';
+  if (month === 12 || month === 1 || month === 2) return { line: where + '오늘 꽤 춥던데요', q: '따뜻한 국물 vs 달달한 디저트, 오늘은 뭐가 당겨요?', a: '따뜻한 국물', av: 'meal', b: '달달한 디저트', bv: 'meal' };
+  if (month >= 3 && month <= 5) return { line: where + '바람이 참 좋네요', q: '가벼운 나들이 vs 집에서 푹 쉬기, 어느 쪽이 당겨요?', a: '가벼운 나들이', av: 'friend', b: '집에서 푹 쉬기', bv: 'rest' };
+  if (month >= 6 && month <= 8) return { line: where + '오늘 제법 덥네요', q: '시원한 냉면 vs 아이스 커피, 뭐가 땡겨요?', a: '시원한 냉면', av: 'meal', b: '아이스 커피', bv: 'meal' };
+  return { line: where + '공기가 선선하네요', q: '가벼운 산책 vs 카페에서 수다, 어느 쪽이 좋아요?', a: '가벼운 산책', av: 'friend', b: '카페에서 수다', bv: 'friend' };
+}
+/* 최근 기억에서 가볍게 이어 묻는 소재(지루한 반복은 피한다) */
+function ieumPchatMemoryTalk(date){
+  try {
+    var ms = (S.memories || []).filter(function(m){ return m && m.checkin && m.kind !== 'quote' && m.date; });
+    if (!ms.length) return null;
+    ms.sort(function(a, b){ return String(b.date || '').localeCompare(String(a.date || '')); });
+    var m = ms[0];
+    var dd = ieumTopicDaysBetween(String(m.date || '').slice(0, 10), date);
+    if (isNaN(dd) || dd < 1 || dd > 14) return null;
+    var ps = Array.isArray(m.personStates) ? m.personStates.filter(function(x){ return x && x.name && x.lifeStage; }) : [];
+    if (ps.length) {
+      var p0 = ps[0];
+      return { text: '멍! 지난번에 ' + ieumPchatDisplayPerson(p0.name) + ' ' + p0.lifeStage + ' 얘기했잖아요. 요즘은 어떻게 지내고 있어요?', starters: [{ label: '잘 지내고 있어요', value: 'happy' }, { label: '요즘은 달라졌어요', value: 'happy' }], title: '지난 이야기 이어서, 오늘 한 줄 어때요?' };
+    }
+    if (m.menu) {
+      return { text: '멍! 지난번에 ' + m.menu + ' 드셨잖아요~ 오늘은 따뜻한 국물 vs 달달한 디저트, 뭐가 당겨요?', starters: [{ label: '따뜻한 국물', value: 'meal' }, { label: '달달한 디저트', value: 'meal' }], title: '지난번 ' + m.menu + ' 이야기, 오늘도 이어서 들려줄래요?' };
+    }
+    if (m.friendName) {
+      return { text: '멍! 지난번에 ' + ieumPchatWithWho(m.friendName) + ' 좋은 시간 보냈잖아요. 오늘은 누구랑 한 줄 수다 어때요?', starters: [{ label: '네, 있었어요', value: 'friend' }, { label: '아니요, 아직이에요', value: 'rest' }], title: '지난 인연 이야기, 이어서 들려줄래요?' };
+    }
+  } catch (e) {}
+  return null;
+}
+var IEUM_PCHAT_SMALLTALK = [
+  { q: '매콤한 거 vs 달달한 거, 요즘 뭐가 더 땡겨요?', a: '매콤한 거', av: 'meal', b: '달달한 거', bv: 'meal' },
+  { q: '요즘 빠진 거 있어요? 드라마·영상 vs 게임·독서?', a: '드라마·영상', av: 'happy', b: '게임·독서', bv: 'happy' },
+  { q: '이번 주 작은 계획 있어요? 집콕 vs 가벼운 나들이?', a: '집콕', av: 'rest', b: '가벼운 나들이', bv: 'friend' },
+  { q: '요즘 기분 좋았던 건? 맛있는 한 끼 vs 좋은 사람과의 시간?', a: '맛있는 한 끼', av: 'meal', b: '좋은 사람과의 시간', bv: 'friend' }
+];
 function ieumPchatOpeners(over){
   over = over || {};
   var ctx = ieumPchatCtx();
@@ -5000,34 +5071,55 @@ function ieumPchatOpeners(over){
     var t;
     if (prevArea && prevArea !== area) t = '멍! 오늘은 ' + where + ' 쪽이시네요! 지난번엔 ' + prevArea + '였는데, 여기선 누구랑 맛있는 거 드셨어요? 🐾';
     else t = '멍! 지금 ' + where + ' 쪽이시네요! 아까 여기서 누구랑 맛있는 거 드셨어요? 🐾';
-    list.push({ key: 'location', kind: 'location', text: t, area: area });
+    list.push({ key: 'location', kind: 'location', text: t, area: area, title: where + ' 쪽 오늘 어땠어요? 가볍게 한 줄 들려줄래요 🐾', starters: [{ label: '네, 먹었어요', value: 'meal' }, { label: '아니요, 아직이에요', value: 'rest' }] });
+  }
+  var p = ieumTopicParts(date);
+  var dow = ieumCheckinWeekday(date);
+  if (area) {
+    var stTalk = ieumPchatSeasonTalk(p.m, area);
+    if (stTalk) list.push({ key: 'weather', kind: 'location', text: '멍! ' + stTalk.line + ', ' + stTalk.q, title: stTalk.line + ' 🐾 오늘 기분 한 줄 어때요?', starters: [{ label: stTalk.a, value: stTalk.av }, { label: stTalk.b, value: stTalk.bv }] });
   }
   var fc = ieumPchatFriendContext(date);
   if (fc && fc.name) {
     var ft = fc.place ? ('멍! 지난번에 ' + ieumPchatWithWho(fc.name) + ' ' + fc.place + ' 갔다고 했잖아요, 요즘 또 누구 만나셨어요?')
                       : ('멍! 지난번에 ' + ieumNim(fc.name) + ' 이야기 했잖아요, 요즘 또 누구 만나셨어요?');
-    list.push({ key: 'friend', kind: 'friend', text: ft, friendName: fc.name });
+    list.push({ key: 'friend', kind: 'friend', text: ft, friendName: fc.name, title: fc.name + '님 근황, 이어서 들려줄래요?', starters: [{ label: '네, 만났어요', value: 'friend' }, { label: '아니요, 집에 있었어요', value: 'rest' }] });
   }
-  var p = ieumTopicParts(date);
-  var dow = ieumCheckinWeekday(date);
-  if (p.m === 1 && p.d === 1) list.push({ key: 'newyear', kind: 'time', text: '멍! 새해 첫날이네요, 오늘 누구랑 보냈거나 기억해 두고 싶은 일 있어요?' });
-  if (hour >= 0 && hour < 6) list.push({ key: 'dawn', kind: 'time', text: '멍! 새벽인데 아직 깨어 있으시네요, 오늘 누구랑 보냈거나 기억해 두고 싶은 일 있어요?' });
-  else if (hour >= 21) list.push({ key: 'night', kind: 'time', text: '멍! 하루 마무리 시간이네요, 오늘 누구랑 보냈거나 기억해 두고 싶은 일 있어요?' });
-  else if ((hour >= 11 && hour <= 13) || (hour >= 17 && hour <= 20)) list.push({ key: 'mealtime', kind: 'time', text: '멍! 밥 맛있게 드셨어요? 누구랑 드셨는지 궁금해요 🐾' });
-  if (dow === 5 || dow === 6 || dow === 0) list.push({ key: 'weekend', kind: 'time', text: '멍! 주말엔 맛있는 거 먹으러 다녀오셨나요?' });
-  if (p.m) list.push({ key: 'season', kind: 'time', text: ieumPchatSeasonText(p.m) });
-  list.push({ key: 'generic', kind: 'time', text: '멍! 오늘 누구랑 좋은 시간 보내고 오셨나요? 한 줄이면 충분해요!' });
-  try { if (!(S.contacts || []).length) list.unshift({ key: 'empty', kind: 'time', text: '멍! 아직 등록된 인연이 없네요. 오늘 만난 사람이나 기억해 두고 싶은 일, 저한테 편하게 한 줄만 들려주실래요? 🐾' }); } catch (e) {}
+  var mt = ieumPchatMemoryTalk(date);
+  if (mt) list.push({ key: 'memory', kind: 'memory', text: mt.text, title: mt.title, starters: mt.starters });
+  if (p.m === 1 && p.d === 1) list.push({ key: 'newyear', kind: 'time', text: '멍! 새해 첫날이네요, 오늘 누구랑 보냈거나 기억해 두고 싶은 일 있어요?', title: '새해 첫날, 오늘 한 줄 들려줄래요?', starters: [{ label: '가족이랑 보냈어요', value: 'family' }, { label: '조용히 쉬었어요', value: 'rest' }] });
+  if (hour >= 0 && hour < 6) list.push({ key: 'dawn', kind: 'time', text: '멍! 새벽인데 아직 깨어 있으시네요, 오늘 누구랑 보냈거나 기억해 두고 싶은 일 있어요?', title: '늦은 밤, 가볍게 한 줄 들려줄래요?', starters: [{ label: '조용히 쉬었어요', value: 'rest' }, { label: '좋은 일 있었어요', value: 'happy' }] });
+  else if (hour >= 21) list.push({ key: 'night', kind: 'time', text: '멍! 하루 마무리 시간이네요, 오늘 누구랑 보냈거나 기억해 두고 싶은 일 있어요?', title: '오늘 하루 마무리 한 줄 어때요?', starters: [{ label: '조용히 쉬었어요', value: 'rest' }, { label: '좋은 일 있었어요', value: 'happy' }] });
+  else if ((hour >= 11 && hour <= 13) || (hour >= 17 && hour <= 20)) list.push({ key: 'mealtime', kind: 'time', text: '멍! 밥 맛있게 드셨어요? 누구랑 드셨는지 궁금해요 🐾', title: '오늘 뭐 드셨어요? 가볍게 한 줄!', starters: [{ label: '네, 먹었어요', value: 'meal' }, { label: '아직이에요', value: 'rest' }] });
+  if (dow === 5 || dow === 6 || dow === 0) list.push({ key: 'weekend', kind: 'time', text: '멍! 주말엔 맛있는 거 먹으러 다녀오셨나요?', title: '주말 이야기 한 줄 들려줄래요?', starters: [{ label: '네, 다녀왔어요', value: 'friend' }, { label: '집에서 쉬었어요', value: 'rest' }] });
+  if (p.m) list.push({ key: 'season', kind: 'time', text: ieumPchatSeasonText(p.m), title: '오늘 날씨에 어울리는 한 줄 수다 🐾', starters: [{ label: '밖에 나갔어요', value: 'friend' }, { label: '집에서 쉬었어요', value: 'rest' }] });
+  if (p.m) {
+    var stIdx = (p.m * 31 + p.d) % IEUM_PCHAT_SMALLTALK.length;
+    var st = IEUM_PCHAT_SMALLTALK[stIdx];
+    list.push({ key: 'smalltalk', kind: 'time', text: '멍! ' + st.q, title: '오늘의 소소한 이야기, 한 줄 어때요?', starters: [{ label: st.a, value: st.av }, { label: st.b, value: st.bv }] });
+  }
+  list.push({ key: 'generic', kind: 'time', text: '멍! 오늘 누구랑 좋은 시간 보내고 오셨나요? 한 줄이면 충분해요!', title: '오늘 기억해 둘 일, 강아지한테 살짝 들려줄래요?', starters: [{ label: '좋은 일 있었어요', value: 'happy' }, { label: '그냥 평범했어요', value: 'rest' }] });
+  try { if (!(S.contacts || []).length) list.unshift({ key: 'empty', kind: 'time', text: '멍! 아직 등록된 인연이 없네요. 오늘 만난 사람이나 기억해 두고 싶은 일, 저한테 편하게 한 줄만 들려주실래요? 🐾', title: '첫 인연을 한 줄로 가볍게 남겨 볼까요?', starters: [{ label: '좋은 일 있었어요', value: 'happy' }, { label: '그냥 평범했어요', value: 'rest' }] }); } catch (e) {}
   return list;
 }
-function ieumPchatOpenerChips(){
-  return [
+function ieumPchatOpenerChips(op){
+  if (!op) {
+    try { op = (typeof IEUM_PCHAT !== 'undefined' && IEUM_PCHAT && IEUM_PCHAT.starters) ? { key: IEUM_PCHAT.key, starters: IEUM_PCHAT.starters } : null; } catch (e) { op = null; }
+  }
+  var base = [
     { label: '친구 만났어요', act: 'intent', value: 'friend' },
     { label: '맛있는 거 먹었어요', act: 'intent', value: 'meal' },
     { label: '가족이랑 보냈어요', act: 'intent', value: 'family' },
     { label: '집에서 푹 쉬었어요', act: 'intent', value: 'rest' },
     { label: '기분 좋은 일 있었어요', act: 'intent', value: 'happy' }
   ];
+  var out = [];
+  if (op && Array.isArray(op.starters)) {
+    op.starters.forEach(function(s){ if (s && s.label) out.push({ label: s.label, act: 'intent', value: s.value || 'happy' }); });
+  }
+  Array.prototype.push.apply(out, base);
+  out.push({ label: '다른 주제 꺼내기 ↻', say: '다른 주제 꺼내기 ↻', act: 'next' });
+  return out;
 }
 function ieumPchatAreaPlaces(label){
   var i;
@@ -5089,9 +5181,193 @@ var PCHAT_CLARIFY_FAMILY = [
   { label: '그냥 혼자였어요', say: '그냥 혼자였어요', act: 'clarify', value: '혼자' }
 ];
 
+/* ---------- 기분(mood) · 인물별 상태(personStates) · 요약(summary) · 정정 파싱 도우미 ---------- */
+var IEUM_PCHAT_MOOD_WORD_RE = /(기분|좋|행복|피곤|반가|편안|편했|편해|편하|아쉬|뿌듯|설레|신나|신났|신남|즐거|즐겁|기뻤|기쁘|기쁨|슬펐|슬프|화가|화났|속상|감사|고마|힘들|지쳤|지침|만족|후련|홀가분|든든|포근|따뜻|외로|불안|걱정|평온|차분|심심|귀찮|짜증|울컥|감동|재밌|재미|웃겼|그저|무난|괜찮|최고|들뜸|뭉클|힐링)/;
+var IEUM_PCHAT_MOOD_FACT_RE = /(없고|없어|없음|있어|있음|이라|아니라|아니야|아닌|아니다|만\s*(?:하나|한\s*명|한명)|정확히|잘못|오해|삭제|취준|대학생|직장인|군인)/;
+function ieumPchatIsCorrectionText(s){
+  return /(사람이\s*아니|사람\s*아니|바부|멍청|정정해|헷갈렸|없고|없어|아니라|아니야|정확히는|잘못했|오해야)/.test(String(s == null ? '' : s));
+}
+/* 기분 칸: 감정 표현이 실제로 있을 때만 짧은 단어·구(2~14자). 경험·사실·정정·상태 문장은 빈칸 */
+function ieumPchatMoodClean(v){
+  var s = String(v == null ? '' : v).replace(/\s+/g, ' ').trim().replace(/^["'“”‘’]+|[\s.!?~"'“”‘’]+$/g, '').trim();
+  if (!s) return '';
+  var len = Array.from ? Array.from(s).length : s.length;
+  if (len < 2 || len > 14) return '';
+  if (IEUM_PCHAT_MOOD_FACT_RE.test(s) || ieumPchatIsCorrectionText(s)) return '';
+  if (!IEUM_PCHAT_MOOD_WORD_RE.test(s)) return '';
+  return s;
+}
+function ieumPchatMoodShown(v){
+  var s = String(v == null ? '' : v).trim();
+  if (!s || s.length >= 20) return '';
+  if (ieumPchatIsCorrectionText(s)) return '';
+  return s;
+}
+/* 생애 시기 표준값 */
+function ieumPchatNormLifeStage(v){
+  var s = String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, 20);
+  if (!s || /[.!?]/.test(s) || ieumPchatIsCorrectionText(s)) return '';
+  var vals = ['군인', '대학생', '취준생', '직장인', '신혼/육아', '해외거주', '자영업'];
+  if (vals.indexOf(s) !== -1) return s;
+  var alias = [[/취준|취업\s*준비|공채\s*준비|자소서/, '취준생'], [/대학생|대학교|학부생/, '대학생'], [/군인|군대|복무|현역|입대/, '군인'], [/직장인|회사원|회사\s*다녀|출근/, '직장인'], [/신혼|육아/, '신혼/육아'], [/해외\s*거주|유학|워홀|이민|교환학생/, '해외거주'], [/자영업|사업|사장|가게|프리랜서|창업/, '자영업']];
+  for (var i = 0; i < alias.length; i++) { if (alias[i][0].test(s)) return alias[i][1]; }
+  return '';
+}
+function ieumPchatNormPersonStates(arr){
+  var out = [];
+  if (!Array.isArray(arr)) return out;
+  arr.forEach(function(x){
+    if (!x || typeof x !== 'object') return;
+    var nm = ieumPchatDisplayPerson(String(x.name == null ? '' : x.name).replace(/\s+/g, ' ').trim());
+    var ls = ieumPchatNormLifeStage(x.lifeStage);
+    if (!nm || !ls) return;
+    if (/\s/.test(nm) || ieumPchatIsCorrectionText(nm)) return;
+    var ex = null; for (var i = 0; i < out.length; i++) { if (out[i].name === nm) ex = out[i]; }
+    if (ex) ex.lifeStage = ls; else out.push({ name: nm, lifeStage: ls });
+  });
+  return out;
+}
+function ieumPchatNormSummary(v){
+  var s = String(v == null ? '' : v).replace(/\s+/g, ' ').trim().replace(/^["'“”‘’]+|[\s"'“”‘’]+$/g, '').trim();
+  if (!s) return '';
+  if (ieumPchatIsCorrectionText(s)) return '';
+  var a = Array.from ? Array.from(s) : s.split('');
+  if (a.length > 40) s = a.slice(0, 40).join('').trim();
+  return s;
+}
+/* 정정으로 부정된 인물·인물별 상태를 규칙으로도 뽑아 낸다(LLM 실패 시 폴백) */
+var IEUM_PCHAT_PERSON_VOCAB = ['친할머니', '외할머니', '친할아버지', '외할아버지', '할머니', '할아버지', '엄마', '아빠', '어머니', '아버지', '이모', '고모', '삼촌', '외삼촌', '남동생', '여동생', '누나', '언니', '오빠', '형', '동생'];
+var IEUM_PCHAT_SIBLINGS = ['형', '오빠', '언니', '누나', '동생', '남동생', '여동생'];
+function ieumPchatRuleCorrectionPatch(p, raw){
+  var s = String(raw || '').replace(/\s+/g, ' ').trim();
+  var d = (p && p.pending) || {};
+  var out = { isCorrection: false, removedPeople: [], personStates: [], keptPeople: [] };
+  if (!s) return out;
+  var cands = [];
+  function addC(n){ n = String(n || '').trim(); if (n && n.length <= 6 && cands.indexOf(n) === -1) cands.push(n); }
+  IEUM_PCHAT_PERSON_VOCAB.forEach(addC);
+  (d.people || []).forEach(addC);
+  (d.unlinkedPeopleMentioned || []).forEach(addC);
+  try { (S.contacts || []).forEach(function(c){ var u = null; try { u = user(c.id); } catch (e) {} var nm = u && u.name ? ieumPchatDisplayPerson(u.name) : ''; if (nm && nm.length <= 6 && nm.indexOf('·') === -1) addC(nm); }); } catch (e) {}
+  cands.sort(function(a, b){ return b.length - a.length; });
+  function escRe(x){ return String(x).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+  cands.forEach(function(name){
+    var reGone = new RegExp(escRe(name) + '\\s*(?:은|는|이|가|도)?\\s*(?:없|안\\s*계|안계|삭제|빼)');
+    var reNot = new RegExp(escRe(name) + '\\s*(?:은|는|이|가|도)?\\s*(?:아니|아닌|아니야|아니고|아니라|아니다|오해야|잘못)');
+    var isParent = ['엄마', '아빠', '어머니', '아버지', '할머니', '할아버지', '친할머니', '외할머니', '친할아버지', '외할아버지'].indexOf(name) !== -1;
+    if (reGone.test(s) || (reNot.test(s) && !isParent)) { if (out.removedPeople.indexOf(name) === -1) out.removedPeople.push(name); return; }
+    var reOnly = new RegExp(escRe(name) + '\\s*(?:만|밖에)\\s*(?:하나|한\\s*명|한명|있|계|이)');
+    if (reOnly.test(s)) { if (out.keptPeople.indexOf(name) === -1) out.keptPeople.push(name); }
+  });
+  /* "누나만 있어" → 지금까지 기억한 다른 형제자매 호칭은 없는 사람으로 본다 */
+  if (out.keptPeople.length) {
+    (d.people || []).forEach(function(n){
+      if (IEUM_PCHAT_SIBLINGS.indexOf(n) !== -1 && out.keptPeople.indexOf(n) === -1 && out.removedPeople.indexOf(n) === -1) out.removedPeople.push(n);
+    });
+  }
+  out.removedPeople = out.removedPeople.filter(function(n){ return out.keptPeople.indexOf(n) === -1; });
+  var ls = ieumCheckinDetectLifeStage(s);
+  if (ls && ls.lifeStage) {
+    var subj = '';
+    for (var i = 0; i < cands.length; i++) {
+      if (out.removedPeople.indexOf(cands[i]) !== -1) continue;
+      if (new RegExp(escRe(cands[i]) + '\\s*(?:은|는|이|가|도)?\\s*').test(s)) { subj = cands[i]; break; }
+    }
+    if (!subj && p && p.llmAskedAbout && out.removedPeople.indexOf(p.llmAskedAbout) === -1) subj = p.llmAskedAbout;
+    if (!subj && (d.people || []).length === 1) subj = d.people[0];
+    if (subj) out.personStates = [{ name: subj, lifeStage: ls.lifeStage }];
+  }
+  out.isCorrection = out.removedPeople.length > 0 || out.personStates.length > 0;
+  return out;
+}
+/* 초대 전 인연(status local) 중 정정으로 없어진 사람을 S.contacts/S.users에서 실제 삭제 + Firestore 반영 */
+function ieumPchatRemoveLocalPeople(p, names){
+  var removed = [];
+  (names || []).forEach(function(raw){
+    var nm = ieumPchatDisplayPerson(String(raw || '').trim());
+    if (!nm) return;
+    String(nm).split('·').forEach(function(n){
+      n = String(n).trim(); if (!n) return;
+      var c = null; try { c = ieumFindContactByName(n); } catch (e) {}
+      if (c) {
+        if (!ieumIsLocalPerson(c)) return; /* 이미 친구 연결된 인연은 삭제하지 않는다 */
+        if (c.isInvited) return; /* 초대장을 보낸 인연은 남겨 둔다 */
+        var id = c.id;
+        S.contacts = (S.contacts || []).filter(function(x){ return !x || x.id !== id; });
+        S.users = (S.users || []).filter(function(u){ return !u || u.id !== id; });
+        (S.groups || []).forEach(function(g){ if (g && Array.isArray(g.members)) g.members = g.members.filter(function(x){ return x !== id; }); });
+      }
+      if (p && p.pending) {
+        p.pending.people = (p.pending.people || []).filter(function(x){ return x !== n; });
+        p.pending.unlinkedPeopleMentioned = (p.pending.unlinkedPeopleMentioned || []).filter(function(x){ return x !== n; });
+        p.pending.personStates = (p.pending.personStates || []).filter(function(x){ return !x || x.name !== n; });
+        if (ieumPchatDisplayPerson(p.pending.friendName || '') === n) { p.pending.friendName = ''; p.pending.friendId = ''; }
+      }
+      if (removed.indexOf(n) === -1) removed.push(n);
+    });
+  });
+  if (removed.length) {
+    try { save(); } catch (e) {}
+    try { ieumFsReplaceLocalPeople(); } catch (e) {}
+    try { if (!S.settings) S.settings = {}; S.settings.contactPrefs = ieumContactPrefsPayload(); } catch (e) {}
+    try { ieumPushContactPrefs(); } catch (e) {}
+    try { log('강아지 수다 정정 · ' + removed.join('·') + ' 삭제'); } catch (e) {}
+  }
+  return removed;
+}
+/* 인물별 상태를 해당 인연에게만 저장한다(다른 사람에게 번지지 않게) */
+function ieumPchatApplyPersonStates(p, d, states, td){
+  d = d || (p && p.pending) || {};
+  td = td || ieumCheckinToday();
+  if (!Array.isArray(d.personStates)) d.personStates = [];
+  if (!Array.isArray(d.people)) d.people = [];
+  var applied = [];
+  (states || []).forEach(function(ps){
+    if (!ps || !ps.name || !ps.lifeStage) return;
+    var nm = ps.name;
+    var ex = null; for (var i = 0; i < d.personStates.length; i++) { if (d.personStates[i] && d.personStates[i].name === nm) ex = d.personStates[i]; }
+    if (ex) ex.lifeStage = ps.lifeStage; else d.personStates.push({ name: nm, lifeStage: ps.lifeStage });
+    if (d.people.indexOf(nm) === -1) d.people.push(nm);
+    var c = null; try { c = ieumFindContactByName(nm); } catch (e) {}
+    if (!c) { try { var r = ieumLocalPersonEnsure(nm, { date: d.date || td, lifeStage: ps.lifeStage, source: 'puppy' }); c = r && r.contact; } catch (e) {} }
+    if (c && c.id) { if (String(c.lifeStage || '') !== ps.lifeStage) { c.lifeStage = ps.lifeStage; c.lifeStageAt = td; } c.updatedAt = td; applied.push(nm); }
+  });
+  if (states && states.length) { try { save(); } catch (e) {} try { ieumPushContactPrefs(); } catch (e) {} }
+  return applied;
+}
+/* 카드(personStates)를 연락처에 반영: 이름이 맞는 인연에게만 */
+function ieumPchatApplyCardStates(card, td){
+  if (!card) return;
+  td = td || ieumCheckinToday();
+  var states = Array.isArray(card.personStates) ? card.personStates : [];
+  states.forEach(function(ps){
+    if (!ps || !ps.name || !ps.lifeStage) return;
+    var c = null; try { c = ieumFindContactByName(ps.name); } catch (e) {}
+    if (!c) return;
+    if (String(c.lifeStage || '') !== String(ps.lifeStage)) { c.lifeStage = ps.lifeStage; c.lifeStageAt = td; }
+    c.updatedAt = td;
+  });
+  if (Array.isArray(card.people) && card.people.length === 1 && card.lifeStage) {
+    var c1 = null; try { c1 = ieumFindContactByName(card.people[0]); } catch (e) {}
+    if (c1) {
+      if (String(c1.lifeStage || '') !== String(card.lifeStage)) { c1.lifeStage = card.lifeStage; c1.lifeStageAt = td; }
+      if (card.militaryRank) c1.militaryRank = String(card.militaryRank);
+    }
+  } else if ((!Array.isArray(card.people) || card.people.length === 0) && card.lifeStage && card.friendName) {
+    /* 규칙 엔진: friendName 한 사람에게만 lifeStage 가 붙는다 */
+    var cn = String(card.friendName); if (cn.indexOf('·') === -1) {
+      var c2 = null; try { c2 = ieumFindContactByName(cn); } catch (e) {}
+      if (c2) {
+        if (String(c2.lifeStage || '') !== String(card.lifeStage)) { c2.lifeStage = card.lifeStage; c2.lifeStageAt = td; }
+        if (card.militaryRank) c2.militaryRank = String(card.militaryRank);
+      }
+    }
+  }
+}
+
 /* ---------- 대화 상태 ---------- */
 function ieumPchatNewPending(){
-  return { raw: '', date: ieumCheckinToday(), friendId: '', friendName: '', alone: false, location: '', place: '', placeHint: false, menu: '', activity: '', occasion: '', contactNote: '', people: [], familyKey: '', lifeStage: '', militaryRank: '', mood: '', moodNote: '', friendNote: '', detailNote: '', siblingName: '', sibNote: '', sibStage: '', onlyChild: false };
+  return { raw: '', date: ieumCheckinToday(), friendId: '', friendName: '', alone: false, location: '', place: '', placeHint: false, menu: '', activity: '', occasion: '', contactNote: '', people: [], personStates: [], summary: '', familyKey: '', lifeStage: '', militaryRank: '', mood: '', moodNote: '', friendNote: '', detailNote: '', siblingName: '', sibNote: '', sibStage: '', onlyChild: false };
 }
 function ieumPchatReset(idx){
   var ops = ieumPchatOpeners();
@@ -5101,8 +5377,9 @@ function ieumPchatReset(idx){
   var ctx = ieumPchatCtx();
   IEUM_PCHAT = {
     openerIdx: idx, key: op.key, kind: op.kind, area: ctx.area, district: ctx.district,
+    openerTitle: op.title || '', starters: op.starters || null,
     messages: [{ from: 'pup', type: 'text', text: op.text }],
-    chips: ieumPchatOpenerChips(),
+    chips: ieumPchatOpenerChips(op),
     step: 'opener', turns: 0, intent: '', topic: '', plan: null, done: {},
     friendId: '', friendName: '', alone: false, moodKey: '', happyMenu: false,
     pending: null, saved: null, savedUndo: null, saveToken: 0, memoryCommitted: false, totalFixed: 0,
@@ -5535,7 +5812,7 @@ function ieumPchatProgHtml(p){
 /* ---------- 자동 기억: 같은 기억 문서 1개를 계속 업데이트 ---------- */
 function ieumPchatMergeData(d, patch){
   if (!d || !patch) return d;
-  var updatable = { date: 1, activity: 1, menu: 1, occasion: 1, contactNote: 1, mood: 1, friendName: 1, friendId: 1, familyKey: 1, detailNote: 1, siblingName: 1, sibNote: 1, sibStage: 1, onlyChild: 1, alone: 1 };
+  var updatable = { date: 1, activity: 1, menu: 1, occasion: 1, contactNote: 1, mood: 1, friendName: 1, friendId: 1, familyKey: 1, detailNote: 1, siblingName: 1, sibNote: 1, sibStage: 1, onlyChild: 1, alone: 1, summary: 1 };
   for (var k in patch) {
     if (!Object.prototype.hasOwnProperty.call(patch, k)) continue;
     var v = patch[k];
@@ -5551,6 +5828,17 @@ function ieumPchatMergeData(d, patch){
       (Array.isArray(v) ? v : [v]).forEach(function(x){ if (x && d.people.indexOf(x) === -1) d.people.push(x); });
       continue;
     }
+    if (k === 'personStates') {
+      if (!Array.isArray(d.personStates)) d.personStates = [];
+      (Array.isArray(v) ? v : []).forEach(function(x){
+        if (!x || !x.name || !x.lifeStage) return;
+        var ex = null; for (var i = 0; i < d.personStates.length; i++) { if (d.personStates[i] && d.personStates[i].name === x.name) ex = d.personStates[i]; }
+        if (ex) ex.lifeStage = x.lifeStage; else d.personStates.push({ name: x.name, lifeStage: x.lifeStage });
+      });
+      continue;
+    }
+    if (k === 'mood') { if (v) d.mood = String(v); continue; }
+    if (k === 'summary') { var sm = ieumPchatNormSummary(v); if (sm) d.summary = sm; continue; }
     if (updatable[k]) { d[k] = v; continue; }
     if (d[k] !== undefined && d[k] !== '') continue;
     d[k] = v;
@@ -5575,6 +5863,10 @@ function ieumPchatBuildCard(p, prev){
   if (d.siblingName) card.siblingName = String(d.siblingName);
   if (d.sibNote) card.sibNote = String(d.sibNote);
   if (d.sibStage) card.sibStage = String(d.sibStage);
+  if (Array.isArray(d.personStates) && d.personStates.length) {
+    card.personStates = d.personStates.filter(function(x){ return x && x.name && x.lifeStage; }).map(function(x){ return { name: String(x.name), lifeStage: String(x.lifeStage) }; });
+  }
+  if (d.summary) { var smc = ieumPchatNormSummary(d.summary); if (smc) card.summary = smc; }
   var rawTrim = String(d.raw || '').split(' / ')[0].replace(/\s+/g, ' ').trim();
   if ((!card.title || card.title === '오늘의 만남') && rawTrim) card.title = rawTrim.slice(0, 22);
   var text0 = String(card.text || '');
@@ -5585,6 +5877,7 @@ function ieumPchatBuildCard(p, prev){
   if (card.friendNote && !card.lifeStage) extra.push((card.friendName && card.friendName !== '친구' ? ieumNim(card.friendName) : '그 친구') + ' 요즘 ' + card.friendNote);
   if (card.sibNote) extra.push((card.siblingName ? ieumPchatDisplayPerson(card.siblingName) : '형제자매') + ' 요즘 ' + card.sibNote);
   if (card.detailNote) extra.push(String(card.detailNote));
+  if (Array.isArray(card.personStates)) card.personStates.forEach(function(ps){ if (ps && ps.name && ps.lifeStage) extra.push(ps.name + ' ' + ps.lifeStage); });
   if (extra.length) card.text = (text0 ? text0 + ' · ' : '') + extra.join(' · ');
   return card;
 }
@@ -5660,8 +5953,8 @@ function ieumPchatWriteCard(p){
   try {
     ieumPchatMemberContacts(d).forEach(function(c){
       c.last = __memDate; c.meet = __memDate;
-      if (d.lifeStage && d.friendId && c.id === d.friendId) { c.lifeStage = d.lifeStage; c.militaryRank = d.militaryRank || ''; c.lifeStageAt = td; }
     });
+    ieumPchatApplyCardStates(card, td);
   } catch (e) {}
   try { if (!S.settings) S.settings = {}; S.settings.contactPrefs = ieumContactPrefsPayload(); } catch (e) {}
   try { save(); } catch (e) {}
@@ -5709,8 +6002,8 @@ function ieumPchatCommitSave(token){
   try {
     ieumPchatMemberContacts(d).forEach(function(c){
       c.last = __memDate; c.meet = __memDate;
-      if (d.lifeStage && d.friendId && c.id === d.friendId) { c.lifeStage = d.lifeStage; c.militaryRank = d.militaryRank || ''; c.lifeStageAt = td; }
     });
+    ieumPchatApplyCardStates(card, td);
   } catch (e) {}
   try { if (!S.settings) S.settings = {}; S.settings.contactPrefs = ieumContactPrefsPayload(); } catch (e) {}
   try { save(); } catch (e) {}
@@ -5810,21 +6103,9 @@ function ieumPchatMore(){
   try { var el = document.getElementById('ieumPuppyChatInput'); if (el && el.focus) el.focus(); } catch (e) {}
 }
 function ieumPchatMoreSend(p, raw){
-  if (p.step === 'closed') p.step = 'more';
-  p.pending = p.pending || ieumPchatNewPending();
-  var add = String(raw || '').slice(0, 40);
-  p.pending.moodNote = p.pending.moodNote ? (p.pending.moodNote + ' / ' + add) : add;
-  ieumPchatMergeData(p.pending, { raw: raw });
-  if (p.saved) {
-    var card = ieumPchatBuildCard(p, p.saved);
-    p.saved = card;
-    ieumPchatReplaceMem(card);
-    var rm = ieumPchatRememberMsg(p);
-    if (rm) rm.data = card;
-    try { ieumPchatWriteCard(p); } catch (e) {}
-  }
-  ieumPchatPupSay(p, '오, 그것도 한 줄 더 적어 둘게요! 더 들려줄 이야기가 있으면 이어서 적어 주세요 🐾');
-  p.chips = [{ label: '여기까지!', say: '여기까지!', act: 'close' }];
+  /* 더 얘기하기 뒤 입력도 정정 엔진으로 처리한다 — 원문을 기분(mood/moodNote) 칸에 붙이지 않는다 */
+  if (p && p.step === 'closed') p.step = 'more';
+  return ieumPchatPostDoneRule(p, raw);
 }
 function ieumPchatUndo(){
   var p = (typeof IEUM_PCHAT !== 'undefined') ? IEUM_PCHAT : null;
@@ -5901,7 +6182,7 @@ function ieumPchatEditPreview(){
 function ieumPchatIsCorrection(raw){
   var s = String(raw || '');
   if (!s) return false;
-  return /아니라|말고|잘못|헷갈|바부|바보|그게 아니|아니야|아니에요|아닌데/.test(s);
+  return /아니라|말고|잘못|헷갈|바부|바보|그게 아니|아니야|아니에요|아닌데|정확히는|없고/.test(s);
 }
 function ieumPchatReactionText(p, parsed){
   var d = p.pending || {};
@@ -6025,6 +6306,13 @@ function ieumPchatHandleCorrection(p, raw){
   var patch = {};
   var fixes = [];
   var people = (p.pending.people || []).slice();
+  var rcp = ieumPchatRuleCorrectionPatch(p, raw);
+  if (rcp.removedPeople.length) {
+    people = people.filter(function(n){ return rcp.removedPeople.indexOf(n) === -1; });
+    p.pending.personStates = (p.pending.personStates || []).filter(function(x){ return x && rcp.removedPeople.indexOf(x.name) === -1; });
+    ieumPchatRemoveLocalPeople(p, rcp.removedPeople);
+  }
+  if (rcp.personStates.length) { try { ieumPchatApplyPersonStates(p, p.pending, rcp.personStates); } catch (e) {} }
   if (/부모님|엄마|아빠|엄빠/.test(s)) {
     patch.friendName = '엄마·아빠'; patch.familyKey = '부모님';
     ['엄마', '아빠'].forEach(function(x){ if (people.indexOf(x) === -1) people.push(x); });
@@ -6063,6 +6351,7 @@ function ieumPchatChip(i){
   var c = (p.chips || [])[i];
   if (!c) return;
   var act = c.act || '';
+  if (act === 'next') { ieumPchatNextQuestion(); return; }
   p.messages.push({ from: 'me', type: 'text', text: String(c.say || c.label || '') });
   p.chips = [];
   if (act === 'close') { ieumPchatClose(p, { early: true }); ieumPchatPaint(); return; }
@@ -6472,26 +6761,61 @@ function ieumPchatLLMDraft(p){
   return {
     date: date,
     people: Array.isArray(d.people) ? d.people.slice(0, 10) : [],
+    personStates: Array.isArray(d.personStates) ? d.personStates.filter(function(x){ return x && x.name && x.lifeStage; }).slice(0, 10) : [],
     unlinkedPeopleMentioned: Array.isArray(d.unlinkedPeopleMentioned) ? d.unlinkedPeopleMentioned.slice(0, 10) : [],
     location: d.location || null,
     place: d.place || null,
     activity: d.activity || null,
     menu: d.menu || null,
     occasion: d.occasion || null,
-    mood: d.mood || null,
+    mood: ieumPchatMoodClean(d.mood) || null,
     lifeStage: d.lifeStage || null,
     militaryRank: d.militaryRank || null,
     contactNote: d.contactNote || null,
     friendNote: d.friendNote || null
   };
 }
+/* 로그인한 사용자 이름 (강아지가 가끔 자연스럽게 불러 주기 위해) */
+function ieumPchatLLMUserName(){
+  try {
+    var u = (typeof user === 'function' && S.currentUser) ? user(S.currentUser) : null;
+    var n = u && u.name ? String(u.name).replace(/\s+/g, ' ').trim() : '';
+    if (!n || n === '나' || n === '알 수 없음') return '';
+    return n.slice(0, 20);
+  } catch (e) { return ''; }
+}
+/* 직전에 강아지가 물은 질문의 대상 인물(예: "누나는 요즘 어떻게 지내세요?" → 누나). 하나로 특정될 때만 */
+function ieumPchatLLMAskedAbout(p){
+  try {
+    var d = (p && p.pending) || {};
+    var q = String((p && p.llmLastQuestion) || '');
+    if (!q) return null;
+    var cands = [];
+    function add(n){ n = String(n || '').trim(); if (n && n.length <= 6 && cands.indexOf(n) === -1) cands.push(n); }
+    ['친할머니','외할머니','친할아버지','외할아버지','할머니','할아버지','남동생','여동생','누나','언니','오빠','형','동생','엄마','아빠'].forEach(add);
+    (d.people || []).forEach(add);
+    (d.unlinkedPeopleMentioned || []).forEach(add);
+    (d.personStates || []).forEach(function(x){ if (x && x.name) add(x.name); });
+    cands.sort(function(a, b){ return b.length - a.length; });
+    var hits = [];
+    for (var i = 0; i < cands.length; i++) {
+      if (q.indexOf(cands[i]) !== -1 && hits.indexOf(cands[i]) === -1) hits.push(cands[i]);
+    }
+    if (hits.length === 1) return hits[0];
+    return null;
+  } catch (e) { return null; }
+}
 function ieumPchatLLMPayload(p, raw){
   var ctx = null; try { ctx = ieumPchatCtx(); } catch (e) {}
   var area = (ctx && ctx.area) || p.area || '';
+  var userName = ieumPchatLLMUserName();
+  var asked = ieumPchatLLMAskedAbout(p);
   return {
     message: String(raw || '').slice(0, 500),
     todayKst: ieumPchatTodayKst(),
     geoArea: area ? String(area).slice(0, 40) : null,
+    userName: userName || null,
+    lastAskedAbout: asked || null,
     history: ieumPchatLLMHistory(p),
     knownPeople: ieumPchatLLMKnownPeople(),
     currentDraft: ieumPchatLLMDraft(p)
@@ -6545,25 +6869,47 @@ function ieumPchatLLMHasAlone(arr){
   return false;
 }
 function ieumPchatLLMUniq(list){ var o = []; (list || []).forEach(function(x){ if (x && o.indexOf(x) === -1) o.push(x); }); return o.slice(0, 10); }
-function ieumPchatLLMApply(p, raw, data){
+function ieumPchatComposeBubble(reply, fq){
+  reply = String(reply || '').replace(/\s+/g, ' ').trim();
+  fq = String(fq || '').replace(/\s+/g, ' ').trim();
+  if (!fq) return reply;
+  if (reply.indexOf(fq) !== -1) return reply;
+  if (/\?/.test(reply)) return reply; /* 한 버블에 질문은 1개만(중복 질문 금지) */
+  return (reply ? reply + ' ' : '') + fq;
+}
+function ieumPchatLLMApply(p, raw, data, opts){
+  opts = opts || {};
   p = p || ieumPchatGet();
   p.pending = p.pending || ieumPchatNewPending();
   var d = p.pending;
+  if (!Array.isArray(d.personStates)) d.personStates = [];
+  var postDone = opts.postDone === true || p.step === 'closed' || p.step === 'more';
   var mp = (data && data.memoryPatch && typeof data.memoryPatch === 'object') ? data.memoryPatch : {};
   var isCorr = data.isCorrection === true;
   var patch = { raw: String(raw || '') };
+
+  /* 0) 정정으로 없어진 사람(removedPeople) — 카드·사람 목록·초대 전 인연에서 즉시 제거 */
+  var removedNames = ieumPchatLLMSplitNames(Array.isArray(mp.removedPeople) ? mp.removedPeople : []);
 
   /* 1) 날짜 — 모델이 todayKst 기준으로 계산한 날짜 */
   if (mp.date && /^\d{4}-\d{2}-\d{2}$/.test(String(mp.date))) { d.date = String(mp.date).slice(0, 10); patch.date = d.date; }
 
   /* 2) 기억 텍스트 필드 — 정정(isCorrection)이면 모델이 남긴 값만 남기고 잘못 잡힌 필드는 비운다 */
-  var textKeys = ['location', 'place', 'activity', 'menu', 'occasion', 'mood', 'lifeStage', 'militaryRank', 'contactNote', 'friendNote'];
+  var textKeys = ['location', 'place', 'activity', 'menu', 'occasion', 'militaryRank', 'contactNote'];
   for (var i = 0; i < textKeys.length; i++) {
     var k = textKeys[i];
     var v = (mp[k] === undefined || mp[k] === null) ? '' : String(mp[k]).replace(/\s+/g, ' ').trim().slice(0, 100);
     if (isCorr) d[k] = v;
     else if (v) d[k] = v;
   }
+
+  /* 2-b) 기분(mood)·한 줄 요약(summary) — 원문 복붙 금지: 감정 표현만, 요약만 */
+  var moodIn = ieumPchatMoodClean(mp.mood);
+  if (moodIn) d.mood = moodIn;
+  else if (isCorr && !ieumPchatMoodClean(d.mood)) d.mood = '';
+  var sumIn = ieumPchatNormSummary(mp.summary);
+  if (sumIn) d.summary = sumIn;
+  else if (isCorr && ieumPchatIsCorrectionText(d.summary)) d.summary = '';
 
   /* 3) 사람 — '부모님'은 Worker가 이미 ['엄마','아빠']로 펼쳐서 보낸다 */
   var mpPeopleRaw = Array.isArray(mp.people) ? mp.people : [];
@@ -6589,13 +6935,43 @@ function ieumPchatLLMApply(p, raw, data){
       newUnlinked = newUnlinked.filter(function(n){ return newPeople.indexOf(n) !== -1; });
     }
   }
+  if (removedNames.length) {
+    newPeople = newPeople.filter(function(n){ return removedNames.indexOf(n) === -1; });
+    newUnlinked = newUnlinked.filter(function(n){ return removedNames.indexOf(n) === -1; });
+  }
   d.people = newPeople;
   d.unlinkedPeopleMentioned = newUnlinked;
+  d.personStates = (d.personStates || []).filter(function(x){ return x && removedNames.indexOf(x.name) === -1; });
+  if (removedNames.length) { try { ieumPchatRemoveLocalPeople(p, removedNames); } catch (e) {} }
+
+  /* 3-b) 인물별 상태(personStates) — 이름이 맞는 인연에게만. 엄마·아빠 등에게 번지지 않는다 */
+  var psIn = ieumPchatNormPersonStates(mp.personStates).filter(function(x){ return removedNames.indexOf(x.name) === -1; });
+  var lsIn = ieumPchatNormLifeStage(mp.lifeStage);
+  if (!psIn.length && lsIn && newPeople.length === 1) psIn = [{ name: newPeople[0], lifeStage: lsIn }];
+  if (!psIn.length && lsIn && isCorr) {
+    var subj = '';
+    if (p.llmAskedAbout && newPeople.indexOf(p.llmAskedAbout) !== -1) subj = p.llmAskedAbout;
+    if (subj) psIn = [{ name: subj, lifeStage: lsIn }];
+  }
+  if (psIn.length) {
+    psIn.forEach(function(ps){ if (d.people.indexOf(ps.name) === -1) d.people.push(ps.name); });
+    ieumPchatApplyPersonStates(p, d, psIn);
+  }
+  var singlePerson = (d.people.length === 1);
+  var singleState = '';
+  if (singlePerson) { for (var si = 0; si < d.personStates.length; si++) { if (d.personStates[si] && d.personStates[si].name === d.people[0]) { singleState = d.personStates[si].lifeStage; break; } } }
+  d.lifeStage = singleState;
+  if (!singlePerson) d.militaryRank = '';
+  /* friendNote 는 한 사람에게만 해당할 때만 */
+  var fnIn = (mp.friendNote === undefined || mp.friendNote === null) ? '' : String(mp.friendNote).replace(/\s+/g, ' ').trim().slice(0, 60);
+  if (fnIn && ieumPchatIsCorrectionText(fnIn)) fnIn = '';
+  if (singlePerson) { if (fnIn) d.friendNote = fnIn; else if (isCorr) d.friendNote = ''; }
+  else d.friendNote = '';
 
   /* 4) 함께한 사람(friendName/friendId)·혼자 여부 */
   if (aloneMentioned) { p.alone = true; d.alone = true; }
-  var comp = newPeople.filter(function(n){ return newUnlinked.indexOf(n) === -1; });
-  if (!comp.length) comp = newPeople.slice();
+  var comp = d.people.filter(function(n){ return d.unlinkedPeopleMentioned.indexOf(n) === -1; });
+  if (!comp.length) comp = d.people.slice();
   if (comp.length) {
     var dispName = ieumPchatDisplayPerson(comp.join('·'));
     var fc = null; try { fc = ieumPchatFindContact(comp); } catch (e) {}
@@ -6606,6 +6982,8 @@ function ieumPchatLLMApply(p, raw, data){
     if (comp.length >= 2 && comp.indexOf('엄마') !== -1 && comp.indexOf('아빠') !== -1) d.familyKey = '부모님';
   } else if (aloneMentioned) {
     d.friendName = ''; d.friendId = ''; d.alone = true; p.alone = true;
+  } else {
+    d.friendName = ''; d.friendId = ''; d.familyKey = '';
   }
   p.friendName = d.friendName || '';
   p.friendId = d.friendId || '';
@@ -6623,16 +7001,37 @@ function ieumPchatLLMApply(p, raw, data){
     p.done.what = true;
   }
 
-  /* 7) 강아지 답변(리액션 + 꼬리 질문 한 버블) · quickChips */
-  p.step = 'llm';
+  /* 7) 강아지 답변(리액션 + 질문 한 버블) · quickChips */
   p.llmMode = true;
   var reply = String(data.reply || '').replace(/\s+/g, ' ').trim().slice(0, 400);
   var fq = data.followUpQuestion ? String(data.followUpQuestion).replace(/\s+/g, ' ').trim().slice(0, 200) : '';
-  var bubble = reply;
-  /* 모델이 reply 안에 이미 같은 질문을 써 둔 경우 followUpQuestion을 덧붙여 중복시키지 않는다 */
-  if (fq && reply.indexOf(fq) === -1) bubble = reply + (reply ? ' ' : '') + fq;
+  var bubble = ieumPchatComposeBubble(reply, fq);
   if (bubble) ieumPchatPupSay(p, bubble);
+  p.llmLastQuestion = fq || '';
+  p.llmAskedAbout = ieumPchatLLMAskedAbout(p);
 
+  if (postDone) {
+    /* 기억 카드가 이미 확정된 뒤의 추가 이야기·정정: 카드(기억)는 맨 아래로 옮겨 최신 내용을 보여 준다 */
+    p.step = 'more';
+    var rm = ieumPchatRememberMsg(p);
+    if (rm) {
+      var ridx = p.messages.indexOf(rm);
+      if (ridx !== -1) { p.messages.splice(ridx, 1); p.messages.push(rm); }
+      rm.status = 'saved'; rm.data = p.saved;
+    }
+    var chips2 = [];
+    if (data.shouldWrapUp !== true && Array.isArray(data.quickChips)) {
+      data.quickChips.forEach(function(c){
+        var label = String(c == null ? '' : c).replace(/\s+/g, ' ').trim().slice(0, 24);
+        if (label) chips2.push({ label: label, say: label, act: 'llm' });
+      });
+    }
+    chips2.push({ label: '여기까지!', say: '여기까지!', act: 'close' });
+    p.chips = chips2;
+    return;
+  }
+
+  p.step = 'llm';
   if (data.shouldWrapUp === true) {
     p.chips = [];
     try { ieumPchatClose(p); } catch (e) {}
@@ -6647,8 +7046,62 @@ function ieumPchatLLMApply(p, raw, data){
   }
   ieumPchatSetChips(p, chips);
 }
+/* 기억 카드가 확정된 뒤의 입력(더 얘기하기·정정)을 규칙으로 처리(LLM 실패 시 폴백) */
+function ieumPchatPostDoneRule(p, raw){
+  if (!p) return false;
+  p.pending = p.pending || ieumPchatNewPending();
+  var d = p.pending;
+  if (!Array.isArray(d.personStates)) d.personStates = [];
+  if (!Array.isArray(d.people)) d.people = [];
+  var cp = ieumPchatRuleCorrectionPatch(p, raw);
+  if (!cp.isCorrection) {
+    p.step = 'more';
+    ieumPchatPupSay(p, '아하, 그렇구나! 그 이야기도 소중히 담아 둘게요. 더 들려줄 이야기가 있으면 편하게 이어서 적어 주세요 🐾');
+    p.chips = [{ label: '여기까지!', say: '여기까지!', act: 'close' }];
+    return false;
+  }
+  if (cp.removedPeople.length) {
+    d.people = d.people.filter(function(n){ return cp.removedPeople.indexOf(n) === -1; });
+    d.unlinkedPeopleMentioned = (d.unlinkedPeopleMentioned || []).filter(function(n){ return cp.removedPeople.indexOf(n) === -1; });
+    d.personStates = d.personStates.filter(function(x){ return x && cp.removedPeople.indexOf(x.name) === -1; });
+    ieumPchatRemoveLocalPeople(p, cp.removedPeople);
+  }
+  if (cp.personStates.length) ieumPchatApplyPersonStates(p, d, cp.personStates);
+  if (d.people.length === 1) {
+    var st = ''; d.personStates.forEach(function(x){ if (x && x.name === d.people[0]) st = x.lifeStage; });
+    d.lifeStage = st;
+  } else { d.lifeStage = ''; d.friendNote = ''; }
+  if (d.mood && !ieumPchatMoodClean(d.mood)) d.mood = '';
+  if (d.summary && ieumPchatIsCorrectionText(d.summary)) d.summary = '';
+  if (p.saved) {
+    var prevId = p.saved.id;
+    var card = ieumPchatBuildCard(p, p.saved);
+    if (prevId) card.id = prevId;
+    p.saved = card;
+    ieumPchatReplaceMem(card);
+    var rm = ieumPchatRememberMsg(p);
+    if (rm) rm.data = card;
+    try { ieumPchatWriteCard(p); } catch (e) {}
+    if (rm) {
+      var ridx = p.messages.indexOf(rm);
+      if (ridx !== -1) { p.messages.splice(ridx, 1); p.messages.push(rm); }
+      rm.status = 'saved'; rm.data = p.saved;
+    }
+  }
+  var msg = '아, 그런 거군요! 제가 잘못 들었네요. 바로 고쳐 둘게요 🐾';
+  if (cp.personStates.length) {
+    var ps0 = cp.personStates[0];
+    var nm0 = ieumPchatDisplayPerson(ps0.name);
+    msg += ' ' + nm0 + ieumKoJosa(nm0, '은', '는') + ' ' + ps0.lifeStage + '이시군요!';
+  }
+  ieumPchatPupSay(p, msg);
+  p.step = 'more';
+  p.chips = [{ label: '여기까지!', say: '여기까지!', act: 'close' }];
+  return true;
+}
 function ieumPchatLLMSend(p, raw){
   if (!p) return;
+  var postDone = (p.step === 'closed' || p.step === 'more');
   p.llmToken = (p.llmToken || 0) + 1;
   var token = p.llmToken;
   p.llmBusy = true;
@@ -6663,11 +7116,14 @@ function ieumPchatLLMSend(p, raw){
     if (idx !== -1) p.messages.splice(idx, 1);
     var ok = !!(data && data.ok === true && data.reply);
     if (ok) {
-      try { ieumPchatLLMApply(p, raw, data); } catch (e) { ok = false; try { console.warn('IEUM pchat llm apply', e); } catch (_) {} }
+      try { ieumPchatLLMApply(p, raw, data, { postDone: postDone }); } catch (e) { ok = false; try { console.warn('IEUM pchat llm apply', e); } catch (_) {} }
     }
     if (!ok) {
-      /* 실패·타임아웃·429·오프라인 → 조용히 기존 규칙 기반 엔진으로 폴백 */
-      try { ieumPchatRuleHandle(p, raw, true); } catch (e2) { try { console.warn('IEUM pchat rule fallback', e2); } catch (_) {} }
+      /* 실패·타임아웃·429·오프라인 → 조용히 규칙 기반 엔진으로 폴백 */
+      try {
+        if (postDone || p.step === 'closed' || p.step === 'more') ieumPchatPostDoneRule(p, raw);
+        else ieumPchatRuleHandle(p, raw, true);
+      } catch (e2) { try { console.warn('IEUM pchat rule fallback', e2); } catch (_) {} }
     }
     ieumPchatPaint();
   });
@@ -6680,8 +7136,12 @@ function ieumPchatSend(){
   if (!raw) { try { ieumBoardToast('한 줄로 적어 주세요 · 예) 잠실서 휴가 나온 민수랑 감자탕 먹었어'); } catch (e) {} return; }
   if (el) el.value = '';
   if (p.step === 'closed' || p.step === 'more') {
+    /* 기억이 확정된 뒤의 추가 입력·정정도 LLM/정정 엔진으로 처리한다(원문을 기분 칸에 붙이지 않는다) */
     p.messages.push({ from: 'me', type: 'text', text: raw });
-    ieumPchatMoreSend(p, raw);
+    p.chips = [];
+    p.turns = (p.turns || 0) + 1;
+    if (ieumPchatLLMEnabled()) { ieumPchatLLMSend(p, raw); return; }
+    ieumPchatPostDoneRule(p, raw);
     ieumPchatPaint();
     return;
   }
@@ -6726,10 +7186,14 @@ function ieumPchatDateLabel(date){
 }
 function ieumPchatSummaryHtml(card){
   card = card || {};
+  var singleP = !Array.isArray(card.people) || card.people.length <= 1;
   var status = '';
-  if (card.lifeStage) status = card.lifeStage + (card.militaryRank ? ' ' + card.militaryRank : '');
-  else if (card.friendNote) status = card.friendNote;
-  var mood = card.mood || card.moodNote || '';
+  var pss = Array.isArray(card.personStates) ? card.personStates.filter(function(x){ return x && x.name && x.lifeStage; }) : [];
+  if (pss.length) status = pss.map(function(x){ return x.name + ' ' + x.lifeStage; }).join(' · ');
+  else if (card.lifeStage && singleP) status = card.lifeStage + (card.militaryRank ? ' ' + card.militaryRank : '');
+  else if (card.friendNote && singleP) status = card.friendNote;
+  /* 기분 칸에는 실제 감정 표현만 — 정정 문구·경험·상태·긴 문장은 표시하지 않는다 */
+  var mood = ieumPchatMoodShown(card.mood);
   var who = ieumPchatDisplayPerson(card.friendName || '') || (card.alone ? '나 혼자' : '');
   var where = [card.location, card.place].filter(Boolean).join(' ');
   var items = [];
@@ -6756,6 +7220,7 @@ function ieumPchatRememberHtml(m){
     return '<div class="pchatRemember saved" id="ieumPuppyRemember" data-state="saved">' +
       '<div class="pchatSavedHead"><span class="pchatSavedCheck">✅</span><strong>똑똑히 기억해 뒀어요!</strong></div>' +
       ieumPchatSummaryHtml(c) +
+      (ieumPchatNormSummary(c.summary) ? '<div class="pchatSavedSum" id="ieumPuppySummaryLine">' + esc(ieumPchatNormSummary(c.summary)) + '</div>' : '') +
       '<div class="pchatSavedSub">' + esc(c.title || '') + ' · 나중에 딱 맞는 날에 편지로 물어 올게요 💌</div>' +
       '<div class="pchatPvActions">' +
         '<button type="button" class="pchatMiniBtn" onclick="ieumPchatMore()">더 얘기하기</button>' +
@@ -6791,7 +7256,7 @@ function ieumPchatBoxHtml(){
        '<span class="pchatPup">' + ieumPupSvg(72) + '</span>' +
        '<div class="pchatHeadTxt">' +
          '<span class="pchatKicker">🐾 강아지 수다 · 먼저 말 걸어요' + (p.llmMode ? ' <span class="pchatAiBadge">✨ AI</span>' : '') + '</span>' +
-         '<div class="pchatTitle">오늘 기억해 둘 일, 강아지한테 살짝 들려줄래요?</div>' +
+         '<div class="pchatTitle">' + esc(p.openerTitle || '오늘 기억해 둘 일, 강아지한테 살짝 들려줄래요?') + '</div>' +
          ieumPchatProgHtml(p) +
        '</div>' + ieumPchatGeoBtnHtml() + '</div>';
   h += '<div class="pchatThread" id="ieumPuppyChatThread">';
@@ -6825,7 +7290,7 @@ function ieumPchatBoxHtml(){
        '<button type="button" class="pcxBtn" onclick="ieumPchatSend()">보내기</button></div>';
   h += '<div class="pchatFoot">' +
        '<button type="button" class="pcxBtn soft tiny" onclick="ieumPchatOpenDetail()">자세히(3턴)</button>' +
-       '<button type="button" class="pcxBtn line tiny" onclick="ieumPchatNextQuestion()">다른 질문</button>' +
+       '<button type="button" class="pcxBtn line tiny" onclick="ieumPchatNextQuestion()">다른 주제 꺼내기 ↻</button>' +
        '<span class="tiny pchatPrivacy">위치는 동네 이름만 기억해요 · 언제든 끌 수 있어요</span>' +
        '</div>';
   return h;
@@ -6857,9 +7322,11 @@ function ieumPchatSyncOpener(){
   if (idx < 0) idx = 0;
   var op = ops[idx];
   p.openerIdx = idx; p.key = op.key; p.kind = op.kind; p.area = ieumPchatCtx().area;
+  p.openerTitle = op.title || '';
+  p.starters = op.starters || null;
   if (p.messages && p.messages.length && p.messages[0].from === 'pup') p.messages[0].text = op.text;
   else p.messages = [{ from: 'pup', type: 'text', text: op.text }];
-  if (!p.chips || !p.chips.length) p.chips = ieumPchatOpenerChips();
+  if (!p.chips || !p.chips.length) p.chips = ieumPchatOpenerChips(op);
   return p;
 }
 function ieumPuppyChatSection(){
