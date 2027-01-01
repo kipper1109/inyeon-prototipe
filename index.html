@@ -319,6 +319,8 @@
 #ieumPuppyProgress{white-space:nowrap}
 .pchatBub.pup .pchatRemMini{margin-bottom:1px}
 .pchatAiBadge{display:inline-block;font-size:10px;font-weight:800;color:#3d6b52;background:#e9f4ec;border:1px solid #c6dfcd;border-radius:10px;padding:1px 6px;margin-left:4px;letter-spacing:0;vertical-align:1px}
+.pchatFallbackBadge{display:inline-block;font-size:10px;font-weight:800;color:#8a5a2b;background:#fff4e2;border:1px solid #e8cfa8;border-radius:10px;padding:1px 6px;margin-left:4px;letter-spacing:0;vertical-align:1px}
+.pchatFallbackNotice{margin:6px 0 2px 42px;padding:7px 11px;border-radius:12px;background:#fff8ec;border:1px dashed #dfc49a;color:#7a5a34;font-size:12px;line-height:1.45}
 .pchatBub.pup .pchatBubble.pchatThink{display:inline-flex;align-items:center;gap:2px}
 @media(max-width:760px){.pchatProg{font-size:11px}.pchatRemMini{font-size:11px;padding:4px 9px}}
 
@@ -870,8 +872,45 @@ function ieumPchatFindContact(names){
   } catch (e) {}
   return null;
 }
+/* ---------- 인명 후보 오인식 차단: 한국어 동사·형용사 활용형·종결어미 ----------
+   "친구 만났어요"의 '만났어요', "동기 만났어요"의 '만났어요'처럼 용언 활용형·문장 종결어미는 사람 이름이 아니다.
+   - 어간 끝 받침 ㅆ(났·었·았·였·했·됐·왔·갔·봤·줬·냈·셨…) + 어미(어요·아요·다·음·지·어·아…) → 차단
+   - ~어요·~아요·~네요·~군요·~까요·~나요·~래요·~을게요·~겠어요·~었다·~았다·~했다·~습니다 등 종결어미 → 차단
+   - '만남' 같은 명사형·'~다' 서술형 → 차단. 엄마·아빠·누나 같은 가족 호칭은 보호한다. */
+var IEUM_PCHAT_VERB_ENDING_RE = /(?:어요|아요|여요|예요|이에요|네요|군요|세요|셔요|시죠|시어요|까요|나요|래요|가요|봐요|와요|줘요|을게요|을래요|겠어요|겠네요|겠어|겠다|겠죠|겠지|었다|았다|였다|했다|었어|았어|였어|했어|었음|았음|였음|했음|었지|았지|였지|했지|었네|았네|였네|했네|었군|았군|였군|했군|습니다|습니까|ㅂ니다|게요|는데요|거든요|잖아요|잖아|더라고요|더라|던데요|던가요|을까요|을게|을래|냐고|해요|해여|하네|하군|한다|하고요|하던데|드려요|주세요|주셔요|했죠|였죠|았죠|었죠)$/;
+var IEUM_PCHAT_VERB_TAIL_RE = /(?:어요|아요|여요|네요|군요|다|음|지|어|아|고|고요|네|군|죠|는데|는데요|지만|더라|더라고요|잖아요|잖아|을게요|을게|겠어요|겠다|겠네요|겠죠|겠지|습니다|습니까|ㅂ니다|을까요|나요|래요|을래요|을래|세요|셔요|시죠|시어요|까요|예요|이에요)$/;
+var IEUM_PCHAT_VERB_WORD_BLOCK_RE = /^(?:만남|만났|만나|만나요|먹어요|먹음|먹기|갔어|봤어|했어|해요|함께|놀았|놀아요|이야기|이야기해요|연락|연락해요|보냈|다녀왔|다녀와요|드셨|드셔요|드시기|주셨|주세요)$/;
+var IEUM_PCHAT_GENERIC_PERSON_RE = /^(?:친구|친구들|동기|동기들|선배|후배|지인|동료|사람|사람들|모임|가족|가족들|분들|일행|또래|이웃|아는\s*사람|그\s*사람)$/;
+function ieumPchatIsGenericPersonWord(name){
+  var s = String(name == null ? '' : name).replace(/\s+/g, ' ').trim();
+  return !!s && IEUM_PCHAT_GENERIC_PERSON_RE.test(s);
+}
+function ieumPchatHasSsSyllable(s){
+  var t = String(s || '');
+  for (var i = 0; i < t.length; i++) {
+    var c = t.charCodeAt(i);
+    if (c >= 0xAC00 && c <= 0xD7A3 && ((c - 0xAC00) % 28) === 20) return true; /* 받침 ㅆ */
+  }
+  return false;
+}
+function ieumPchatIsVerbOrEndingName(name){
+  var s = String(name == null ? '' : name).replace(/\s+/g, ' ').replace(/^[\s"'“”‘’(\[]+/, '').replace(/[\s"'“”‘’)\],.!?~ㅋㅎㅠㅜ]+$/, '').trim();
+  if (!s) return false;
+  if (IEUM_PCHAT_FAMILY_WORDS[s] || IEUM_PCHAT_FAMILY_GROUPS[s]) return false; /* 가족 호칭은 보호 */
+  if (s.length < 2) return false;
+  if (IEUM_PCHAT_VERB_WORD_BLOCK_RE.test(s)) return true;
+  if (IEUM_PCHAT_VERB_ENDING_RE.test(s)) return true;
+  if (ieumPchatHasSsSyllable(s) && IEUM_PCHAT_VERB_TAIL_RE.test(s)) return true;
+  if (/다$/.test(s)) return true; /* 갔다·만났다·한다 같은 용언 서술형 */
+  return false;
+}
+/* 특정 이름 없이 '친구' 같은 일반어만 나온 경우인지 (친구·친구들·동기·선배·후배·지인·동료·사람들…) */
+var IEUM_PCHAT_GENERIC_FRIEND_RE = /(?:^|[\s,.;!?~])(?:친구들?|동기들?|선배|후배|지인|동료|사람들|또래)(?:이랑|랑|하고|와|과|도|이|가|은|는|을|를|에게|한테|만|부터|까지)?(?=[\s,.;!?~]|$)/;
+function ieumPchatHasGenericFriend(text){ return IEUM_PCHAT_GENERIC_FRIEND_RE.test(String(text || '')); }
+/* '만났어요·만나러' 바로 앞에 온 말이 사람 이름이 아닌 시간·장소·일반 명사인지 */
+var IEUM_PCHAT_MEETING_STOP_RE = /^(?:오늘|어제|그제|엊그제|그저께|내일|모레|아까|방금|지금|아침|점심|저녁|밤|낮|주말|이번|저번|지난|다음|나중|우리|같이|함께|그냥|잠깐|누구|어디|그때|먼저|다시|매일|항상|자주|오래간만|오랜만|처음|약속|시간|하루|종일|오전|오후|새벽|주중|평일|퇴근|출근|수업|학교|회사|모임|동네|근처|시내|저녁때|점심때)$/;
 function ieumPchatFindNameCandidate(s){
-  var stop = /^(오늘|아까|나랑|우리|같이|함께|그냥|잠깐|이번|저번|나도|너랑|누구|친구|동기|선배|후배|사람|혼자)$/;
+  var stop = /^(오늘|아까|나랑|우리|같이|함께|그냥|잠깐|이번|저번|나도|너랑|누구|친구|친구들|동기|동기들|선배|후배|지인|동료|사람|사람들|모임|분들|일행|또래|혼자)$/;
   var link = /(이랑|랑|이와|와|과|하고|님과|님이랑|한테|에게|께)$/;
   var toks = String(s || '').split(/[\s,]+/);
   for (var i = 0; i < toks.length; i++) {
@@ -881,7 +920,8 @@ function ieumPchatFindNameCandidate(s){
     var fam = IEUM_PCHAT_FAMILY_WORDS[tok] || IEUM_PCHAT_FAMILY_GROUPS[tok] || IEUM_PCHAT_FAMILY_WORDS[base] || IEUM_PCHAT_FAMILY_GROUPS[base];
     if (base === tok && !fam) continue;
     if (!base || base.length < 2) continue;
-    if (stop.test(base)) continue;
+    if (stop.test(base) || ieumPchatIsGenericPersonWord(base)) continue;
+    if (ieumPchatIsVerbOrEndingName(base) || ieumPchatIsVerbOrEndingName(tok)) continue;
     if (/[다요]$/.test(base)) continue;
     if (!link.test(tok) && !fam) continue;
     return base;
@@ -1271,8 +1311,25 @@ function ieumCheckinParseText(text, testDate){
       }
     }
     if (!out.friendName) {
-      var mm2 = s.match(/(?:친구|동기|선배|후배)\s*([가-힣]{2,4})(?=[\s,.]|$)/);
-      if (mm2 && !/^(이랑|랑|와|과|하고)$/.test(mm2[1])) out.friendName = mm2[1];
+      /* '친구 민수'·'동기 지훈'처럼 호칭 뒤에 공백을 두고 온 이름만 후보로 본다('친구들이랑'의 '들이랑' 같은 조각 차단) */
+      var mm2 = s.match(/(?:친구|동기|선배|후배)\s+([가-힣]{2,4})(?=[\s,.]|$)/);
+      var mm2n = mm2 ? ieumKoStripParticle(String(mm2[1] || '')) : '';
+      /* '동기 만났어요' → '만났어요' 같은 용언 활용형·종결어미·조사 조각·일반어는 사람 이름으로 잡지 않는다 */
+      if (mm2n && !/^(이랑|랑|이와|와|과|하고)$/.test(mm2n) && !/(?:이랑|랑|하고|와|과|에게|한테|부터|까지)$/.test(mm2n) && !ieumPchatIsVerbOrEndingName(mm2n) && !ieumPchatIsGenericPersonWord(mm2n)) out.friendName = mm2n;
+    }
+    if (!out.friendName) {
+      /* '어제 민수 만났어요'·'민수랑 만났어'처럼 만남 동사 바로 앞에 온 이름을 사람으로 잡는다.
+         ('만났어요' 같은 용언 활용형은 ieumPchatIsVerbOrEndingName·IEUM_PCHAT_MEETING_STOP_RE로 절대 이름이 되지 않는다) */
+      var mvre = /(?:^|[\s,.])([가-힣]{2,4})\s*(?:만났|만나|만날)/g;
+      var mvm = null;
+      while ((mvm = mvre.exec(s)) !== null) {
+        var mvn = ieumKoStripParticle(String(mvm[1] || ''));
+        if (!mvn || mvn.length < 2) continue;
+        if (IEUM_PCHAT_FAMILY_GROUPS[mvn] || ieumPchatIsGenericPersonWord(mvn) || ieumPchatIsVerbOrEndingName(mvn) || IEUM_PCHAT_MEETING_STOP_RE.test(mvn)) continue;
+        out.friendName = mvn;
+        if (IEUM_PCHAT_FAMILY_WORDS[mvn]) out.people = [mvn];
+        break;
+      }
     }
     /* 1-b) '혼자'는 사용자가 직접 말했을 때만 (사람을 아직 안 말했다고 혼자로 단정하지 않는다) */
     out.alone = !out.friendName && !out.familyGroup && /혼자|혼밥|혼술/.test(raw);
@@ -5357,7 +5414,7 @@ function ieumPchatNormPersonStates(arr){
     var nm = ieumPchatDisplayPerson(String(x.name == null ? '' : x.name).replace(/\s+/g, ' ').trim());
     var ls = ieumPchatNormLifeStage(x.lifeStage);
     if (!nm || !ls) return;
-    if (/\s/.test(nm) || ieumPchatIsCorrectionText(nm)) return;
+    if (/\s/.test(nm) || ieumPchatIsCorrectionText(nm) || ieumPchatIsVerbOrEndingName(nm)) return;
     var ex = null; for (var i = 0; i < out.length; i++) { if (out[i].name === nm) ex = out[i]; }
     if (ex) ex.lifeStage = ls; else out.push({ name: nm, lifeStage: ls });
   });
@@ -5520,7 +5577,7 @@ function ieumPchatReset(idx){
     friendId: '', friendName: '', alone: false,
     pending: null, saved: null, savedUndo: null, saveToken: 0, memoryCommitted: false,
     date: ieumCheckinToday(),
-    lowQ: ieumPchatLowQActive(), ruleAsked: {}, ruleAskedDetail: {}
+    lowQ: ieumPchatLowQActive(), ruleAsked: {}, ruleAskedDetail: {}, llmFallback: null
   };
   return IEUM_PCHAT;
 }
@@ -5994,6 +6051,7 @@ function ieumPchatChip(i){
   p.turns += 1;
   ieumPchatNoteUserText(p, text);
   if (ieumPchatLLMEnabled()) { ieumPchatLLMSend(p, text); return; }
+  p.llmFallback = null;
   ieumPchatRuleHandle(p, text, true);
   ieumPchatPaint();
 }
@@ -6055,7 +6113,7 @@ function ieumPchatNormProfiles(arr){
   arr.forEach(function(x){
     if (!x || typeof x !== 'object') return;
     var nm = ieumPchatDisplayPerson(pick(x.name));
-    if (!nm || nm.length > 20 || ieumPchatIsCorrectionText(nm)) return;
+    if (!nm || nm.length > 20 || ieumPchatIsCorrectionText(nm) || ieumPchatIsVerbOrEndingName(nm)) return;
     var e = { name: nm, relation: pick(x.relation), dateEvent: pick(x.dateEvent), situation: pick(x.situation), traitsOrMood: pick(x.traitsOrMood), uncertain: pick(x.uncertain) };
     ['relation', 'dateEvent', 'situation', 'traitsOrMood', 'uncertain'].forEach(function(k){
       if (e[k] && /(없고|없어 요|없어요|없어|아니라|아니야|정확히는|잘못|오해)/.test(e[k])) e[k] = '';
@@ -6170,7 +6228,9 @@ function ieumPchatRuleReact(p, d, patch, added, newStates){
   });
   if (!gotFact && added && added.length) {
     var an = added.slice(0, 2).map(function(x){ return ieumPchatDisplayPerson(x); }).filter(Boolean);
-    if (an.length) bits.push(an.join(', ') + '도 있다고 하셨네요.');
+    var softFam = !!(d && d.familyKey === 'family') && an.length > 0 && an.every(function(n){ return IEUM_PCHAT_FAMILY_GROUPS['가족'].members.indexOf(n) !== -1; });
+    if (softFam) bits.push('가족분들과 좋은 시간 보내셨군요.');
+    else if (an.length) bits.push(an.join(', ') + '도 있다고 하셨네요.');
   }
   if (!bits.length) bits.push('그렇군요.');
   if (d && d.mood) bits.push('그런 마음이 드신 거, 잘 알아들었어요.');
@@ -6236,7 +6296,7 @@ function ieumPchatRuleQuestion(p, d, freshNames, raw){
 function ieumPchatScanPeopleWords(text, base){
   var s = String(text || '');
   var out = [];
-  (base || []).forEach(function(n){ if (n && out.indexOf(n) === -1) out.push(n); });
+  (base || []).forEach(function(n){ if (n && out.indexOf(n) === -1 && !ieumPchatIsVerbOrEndingName(n)) out.push(n); });
   var vocab = IEUM_PCHAT_PERSON_VOCAB.slice().sort(function(a, b){ return b.length - a.length; });
   vocab.forEach(function(w){
     if (s.indexOf(w) === -1) return;
@@ -6325,6 +6385,8 @@ function ieumPchatRuleHandle(p, raw, skipTurns){
   if (parsed.friendName && parsed.friendName !== '가족' && parsed.friendName !== '나 혼자' && parsed.friendName !== '알 수 없음') {
     String(parsed.friendName).split('·').forEach(function(n){ if (n && names.indexOf(n) === -1) names.push(n); });
   }
+  /* 마지막 안전망: 동사·형용사 활용형·종결어미·일반어는 어떤 경로로도 인물이 되지 않는다 */
+  names = names.filter(function(n){ return n && !ieumPchatIsVerbOrEndingName(n) && !ieumPchatIsGenericPersonWord(n); });
   if (names.length) patch.people = names.slice();
   var oldPeople = (d.people || []).slice();
   var added = names.filter(function(n){ return oldPeople.indexOf(n) === -1; });
@@ -6367,9 +6429,18 @@ function ieumPchatRuleHandle(p, raw, skipTurns){
 
   ieumPchatRecord(p, patch);
 
+  /* 특정 이름 없이 '친구' 같은 일반어만 나온 경우: 그 단어를 인물로 잡지 않았으니 자연스럽게 되묻는다 */
+  var lowQ = !!(p.lowQ || ieumPchatLowQActive());
+  var genericFriend = !names.length && ieumPchatHasGenericFriend(txt);
+  var hasFact = !!(patch.menu || patch.activity || patch.place || patch.location || patch.occasion || patch.mood || newStates.length || patch.friendName);
   var react = ieumPchatRuleReact(p, d, patch, added, newStates);
   var q = ieumPchatRuleQuestion(p, d, names, txt);
-  ieumPchatPupSay(p, react + (q ? ' ' + q : ''));
+  if (genericFriend && !hasFact) {
+    ieumPchatPupSay(p, lowQ ? '친구분과 좋은 시간 보내셨나 봐요!' : '어떤 친구랑 어디서 만나셨어요?');
+  } else {
+    if (genericFriend && !lowQ && !q && String(react).indexOf('?') === -1) q = '어떤 친구였어요?';
+    ieumPchatPupSay(p, react + (q ? ' ' + q : ''));
+  }
   p.step = wasDone ? 'more' : 'chat';
   ieumPchatSetChips(p, []);
 }
@@ -6377,8 +6448,14 @@ function ieumPchatRuleHandle(p, raw, skipTurns){
    - 입력 1차: POST ${puppyProxyUrl}/api/puppy-chat (13초 AbortController 타임아웃)
    - 성공(200·ok:true): 평평한 응답(reply/followUpQuestion/quickChips/shouldWrapUp/isCorrection/memoryPatch)을
      기존 상태·기억 카드·ieum_memories 단일 문서·localPeople·[일상] 자동 꾸미기에 병합
-   - 실패·타임아웃·429·오프라인: 흔적 없이 규칙 기반 엔진으로 조용히 폴백 */
+   - Worker 503/502/504·네트워크 오류: 약 500ms 뒤 1회 짧은 재시도 뒤에도 실패하면 규칙 기반 엔진으로 폴백
+   - 재시도까지 모두 실패해 폴백으로 내려가면 p.llmFallback 에 상태를 남겨 "연결 재시도 안내"를 보여 준다
+   - puppyProxyUrl 이 비어 있으면(오프라인·단위 테스트) 아무 안내 없이 규칙 기반 엔진만 동작한다 */
 var IEUM_PCHAT_LLM_TIMEOUT_MS = 13000;
+var IEUM_PCHAT_LLM_RETRY_DELAY_MS = 500; /* Worker 503·네트워크 오류 시 프런트 1회 짧은 재시도 */
+var IEUM_PCHAT_LLM_RETRYABLE_STATUS = { 502: 1, 503: 1, 504: 1 }; /* 일시적으로 흔들리는 게이트웨이 응답만 재시도 */
+var IEUM_PCHAT_LLM_MAX_ATTEMPTS = 2; /* 첫 시도 + 재시도 1회 */
+var IEUM_PCHAT_FALLBACK_NOTICE = '잠시 연결이 흔들려서 기본 응답으로 답했어요. 한 번 더 보내 주시면 더 자연스럽게 답할게요!';
 function ieumPchatProxyBase(){
   try { var c = (typeof window !== 'undefined' && window.IEUM_INTEGRATIONS) || {}; return String(c.puppyProxyUrl || '').replace(/\/+$/, ''); } catch (e) { return ''; }
 }
@@ -6505,28 +6582,58 @@ function ieumPchatLLMPayload(p, raw){
 function ieumPchatLLMCall(p, raw, cb){
   var base = ieumPchatProxyBase();
   var finished = false;
-  function fin(data){ if (finished) return; finished = true; try { cb(data); } catch (e) { try { console.warn('IEUM pchat llm cb', e); } catch (_) {} } }
-  if (!base || typeof fetch !== 'function' || typeof AbortController !== 'function') { fin(null); return; }
-  var ctrl = null, timer = null;
-  try { ctrl = new AbortController(); } catch (e) { ctrl = null; }
-  timer = setTimeout(function(){ try { if (ctrl) ctrl.abort(); } catch (e) {} fin(null); }, IEUM_PCHAT_LLM_TIMEOUT_MS);
+  /* cb(data, meta): 성공이면 data, 실패면 meta={ failed:true, reason, status, attempts } */
+  function fin(data, meta){ if (finished) return; finished = true; try { cb(data, meta || null); } catch (e) { try { console.warn('IEUM pchat llm cb', e); } catch (_) {} } }
+  if (!base || typeof fetch !== 'function' || typeof AbortController !== 'function') { fin(null, null); return; }
   var payload = null;
   try { payload = ieumPchatLLMPayload(p, raw); } catch (e) { payload = { message: String(raw || '').slice(0, 500) }; }
-  var opts = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) };
-  if (ctrl && ctrl.signal) opts.signal = ctrl.signal;
-  var req = null;
-  try { req = fetch(base + '/api/puppy-chat', opts); } catch (e) { clearTimeout(timer); fin(null); return; }
-  Promise.resolve(req).then(function(res){
-    if (!res || !res.ok) return null; /* 429 · 502 · 503 등 → 규칙 기반 폴백 */
-    return res.json().catch(function(){ return null; });
-  }).then(function(data){
-    clearTimeout(timer);
-    if (data && data.ok === true && typeof data.reply === 'string' && data.reply.trim()) fin(data);
-    else fin(null);
-  }).catch(function(){
-    clearTimeout(timer);
-    fin(null); /* 타임아웃·오프라인 → 규칙 기반 폴백 */
-  });
+  var attempt = 0;
+
+  function callOnce(){
+    attempt += 1;
+    var ctrl = null, timer = null, timedOut = false;
+    try { ctrl = new AbortController(); } catch (e) { ctrl = null; }
+    timer = setTimeout(function(){
+      timedOut = true;
+      try { if (ctrl) ctrl.abort(); } catch (e) {}
+      fin(null, { failed: true, reason: 'timeout', status: 0, attempts: attempt });
+    }, IEUM_PCHAT_LLM_TIMEOUT_MS);
+    var opts = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) };
+    if (ctrl && ctrl.signal) opts.signal = ctrl.signal;
+    var req = null;
+    try { req = fetch(base + '/api/puppy-chat', opts); } catch (e) { clearTimeout(timer); onFail(0, 'network'); return; }
+    Promise.resolve(req).then(function(res){
+      if (!res || !res.ok) {
+        clearTimeout(timer);
+        if (res) onFail(res.status ? Number(res.status) : 0, 'http');
+        else onFail(0, 'network');
+        return;
+      }
+      return res.json().catch(function(){ return null; }).then(function(data){
+        clearTimeout(timer);
+        if (timedOut) return;
+        if (data && data.ok === true && typeof data.reply === 'string' && data.reply.trim()) fin(data, null);
+        else fin(null, { failed: true, reason: 'bad_response', status: res.status || 200, attempts: attempt });
+      });
+    }).catch(function(){
+      clearTimeout(timer);
+      if (timedOut) return;
+      onFail(0, 'network'); /* 오프라인·연결 끊김 */
+    });
+  }
+
+  function onFail(status, reason){
+    if (finished) return;
+    var retryable = (reason === 'network') || IEUM_PCHAT_LLM_RETRYABLE_STATUS[status] === 1;
+    if (retryable && attempt < IEUM_PCHAT_LLM_MAX_ATTEMPTS) {
+      try { console.warn('IEUM pchat llm retry (' + (reason === 'network' ? 'network' : ('http ' + status)) + ')'); } catch (e) {}
+      setTimeout(function(){ if (!finished) callOnce(); }, IEUM_PCHAT_LLM_RETRY_DELAY_MS);
+      return;
+    }
+    fin(null, { failed: true, reason: reason, status: status, attempts: attempt });
+  }
+
+  callOnce();
 }
 function ieumPchatLLMSplitNames(arr){
   var out = [];
@@ -6534,6 +6641,7 @@ function ieumPchatLLMSplitNames(arr){
     n = String(n == null ? '' : n).replace(/\s+/g, ' ').trim();
     if (!n) return;
     var disp = ieumPchatDisplayPerson(n);
+    if (!disp || ieumPchatIsVerbOrEndingName(disp)) return; /* 동사·어미 오인식 차단 */
     if (disp.indexOf('·') !== -1) {
       disp.split('·').forEach(function(x){ x = String(x).trim(); if (x && x !== '혼자' && out.indexOf(x) === -1) out.push(x); });
       return;
@@ -6792,7 +6900,7 @@ function ieumPchatLLMSend(p, raw){
   var think = { from: 'pup', type: 'thinking', text: '멍… 잠깐 생각 중이에요!' };
   p.messages.push(think);
   ieumPchatPaint();
-  ieumPchatLLMCall(p, raw, function(data){
+  ieumPchatLLMCall(p, raw, function(data, meta){
     if (typeof IEUM_PCHAT !== 'undefined' && IEUM_PCHAT && IEUM_PCHAT !== p) return;
     if (p.llmToken !== token) return;
     p.llmBusy = false;
@@ -6800,10 +6908,13 @@ function ieumPchatLLMSend(p, raw){
     if (idx !== -1) p.messages.splice(idx, 1);
     var ok = !!(data && data.ok === true && data.reply);
     if (ok) {
-      try { ieumPchatLLMApply(p, raw, data, { postDone: postDone }); } catch (e) { ok = false; try { console.warn('IEUM pchat llm apply', e); } catch (_) {} }
+      try { ieumPchatLLMApply(p, raw, data, { postDone: postDone }); p.llmFallback = null; } catch (e) { ok = false; try { console.warn('IEUM pchat llm apply', e); } catch (_) {} }
     }
     if (!ok) {
-      /* 실패·타임아웃·429·오프라인 → 조용히 규칙 기반 엔진으로 폴백 */
+      /* 실패·타임아웃·429·오프라인 → 규칙 기반 엔진으로 폴백.
+         LLM 프록시가 설정된 실제 호출이 재시도까지 실패한 경우에는 '연결 재시도 안내' 상태를 남긴다. */
+      p.llmMode = false;
+      p.llmFallback = (meta && meta.failed) ? { reason: meta.reason || 'error', status: meta.status || 0, attempts: meta.attempts || 1 } : null;
       try { ieumPchatRuleHandle(p, raw, true); } catch (e2) { try { console.warn('IEUM pchat rule fallback', e2); } catch (_) {} }
     }
     ieumPchatPaint();
@@ -6821,6 +6932,7 @@ function ieumPchatSend(){
   p.turns = (p.turns || 0) + 1;
   ieumPchatNoteUserText(p, raw);
   if (ieumPchatLLMEnabled()) { ieumPchatLLMSend(p, raw); return; }
+  p.llmFallback = null;
   ieumPchatRuleHandle(p, raw, true);
   ieumPchatPaint();
 }
@@ -6834,6 +6946,7 @@ function ieumPchatAskSummary(){
   p.turns = (p.turns || 0) + 1;
   ieumPchatNoteUserText(p, raw);
   if (ieumPchatLLMEnabled()) { ieumPchatLLMSend(p, raw); return; }
+  p.llmFallback = null;
   ieumPchatRuleHandle(p, raw, true);
   ieumPchatPaint();
 }
@@ -6953,7 +7066,7 @@ function ieumPchatBoxHtml(){
   h += '<div class="pchatHead">' +
        '<span class="pchatPup">' + ieumPupSvg(72) + '</span>' +
        '<div class="pchatHeadTxt">' +
-         '<span class="pchatKicker">🐾 강아지 수다 · 먼저 말 걸어요' + (p.llmMode ? ' <span class="pchatAiBadge">✨ AI</span>' : '') + '</span>' +
+         '<span class="pchatKicker">🐾 강아지 수다 · 먼저 말 걸어요' + (p.llmMode ? ' <span class="pchatAiBadge">✨ AI</span>' : '') + (p.llmFallback ? ' <span class="pchatFallbackBadge" id="ieumPchatFallbackBadge">연결 재시도 안내</span>' : '') + '</span>' +
          '<div class="pchatTitle">' + esc(p.openerTitle || '오늘 기억해 둘 일, 강아지한테 살짝 들려줄래요?') + '</div>' +
          ieumPchatProgHtml(p) +
        '</div>' + ieumPchatGeoBtnHtml() + '</div>';
@@ -6978,6 +7091,9 @@ function ieumPchatBoxHtml(){
     var __multi = String(m.text || '').indexOf('\n') !== -1;
     h += '<div class="pchatBub pup"><span class="pchatMiniPup">' + ieumPupSvg(34) + '</span><div class="pchatBubble' + (__multi ? ' multiline' : '') + '">' + (__multi ? ieumPchatRichHtml(m.text) : esc(m.text)) + '</div></div>';
   });
+  if (p.llmFallback) {
+    h += '<div class="pchatFallbackNotice" id="ieumPchatFallbackNotice" role="status">' + esc(IEUM_PCHAT_FALLBACK_NOTICE) + '</div>';
+  }
   h += '</div>';
   if (p.chips && p.chips.length) {
     h += '<div class="pchatChips' + (p.step === 'mood' ? ' mood' : '') + '">' + p.chips.map(function(c, i){
