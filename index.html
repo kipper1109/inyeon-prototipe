@@ -6628,7 +6628,9 @@ function ieumPchatLLMApply(p, raw, data){
   p.llmMode = true;
   var reply = String(data.reply || '').replace(/\s+/g, ' ').trim().slice(0, 400);
   var fq = data.followUpQuestion ? String(data.followUpQuestion).replace(/\s+/g, ' ').trim().slice(0, 200) : '';
-  var bubble = reply + (fq ? (reply ? ' ' : '') + fq : '');
+  var bubble = reply;
+  /* 모델이 reply 안에 이미 같은 질문을 써 둔 경우 followUpQuestion을 덧붙여 중복시키지 않는다 */
+  if (fq && reply.indexOf(fq) === -1) bubble = reply + (reply ? ' ' : '') + fq;
   if (bubble) ieumPchatPupSay(p, bubble);
 
   if (data.shouldWrapUp === true) {
