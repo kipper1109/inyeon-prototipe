@@ -315,6 +315,8 @@
 .pchatChip.exit:hover{background:#faf4e8;border-color:#cdbb9c}
 #ieumPuppyProgress{white-space:nowrap}
 .pchatBub.pup .pchatRemMini{margin-bottom:1px}
+.pchatAiBadge{display:inline-block;font-size:10px;font-weight:800;color:#3d6b52;background:#e9f4ec;border:1px solid #c6dfcd;border-radius:10px;padding:1px 6px;margin-left:4px;letter-spacing:0;vertical-align:1px}
+.pchatBub.pup .pchatBubble.pchatThink{display:inline-flex;align-items:center;gap:2px}
 @media(max-width:760px){.pchatProg{font-size:11px}.pchatRemMini{font-size:11px;padding:4px 9px}}
 
 /* ===================== IEUM 초대 전 인연 · 일상 자동 꾸미기 ===================== */
@@ -2286,7 +2288,9 @@ window.IEUM_INTEGRATIONS = {
     storageBucket: 'ieum-prototype.firebasestorage.app',
     messagingSenderId: '511588258724',
     appId: '1:511588258724:web:26f18b23dda42c691f2731'
-  }
+  },
+  // [설정 4] 강아지 수다 LLM 프록시 (Cloudflare Worker · Gemini 3.5 Flash-Lite) — 공개 가능한 주소, 끝 슬래시 없음
+  puppyProxyUrl: 'https://ieum-puppy-proxy.leegbig09.workers.dev'
 };
 const NAV=[['home','오늘','⌂'],['people','인연','♡'],['moments','일상','▧'],['chat','채팅','◌'],['memories','추억','◷']];const avatars=['👩🏻','👨🏻','🧑🏻‍🎓','🧑🏻‍🦱','👩🏻‍💻','👨🏻‍🏫','🙂','🧑🏻'];const now=new Date();const offset=(d,n)=>{let x=new Date(d);x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)};const seed={};Object.assign(seed,{version:'0.2.1',currentUser:'',editOverrides:[],testDate:now.toISOString().slice(0,10),tab:'home',settings:{simple:false,ai:true,aiConsent:true,frequency:3},users:[],groups:[],contacts:[],posts:[],memories:[],messages:[],invitations:[],logs:[],subscription:{plan:'trial',start:now.toISOString().slice(0,10),end:offset(now,90),partner:'',status:'체험 대기'}});
 let S=load();function load(){try{let x=JSON.parse(localStorage.getItem('ieum-v010'));if(x&&x.version==='0.2.1')return x}catch{}return structuredClone(seed)}function blankState(){return structuredClone(seed)}function loadForAccount(id){try{let x=JSON.parse(localStorage.getItem('inyeon-data-'+id)||'null');if(x&&x.version==='0.2.1'){x.currentUser=id;return x}}catch{}let x=blankState();x.currentUser=id;return x}function save(){localStorage.setItem('inyeon-data-'+(S.currentUser||'unauthenticated'),JSON.stringify(S))}function log(x){S.logs.unshift(`[${S.testDate}] ${x}`);S.logs=S.logs.slice(0,40);save()}const user=id=>S.users.find(x=>x.id===id)||{id,name:'알 수 없음',emoji:'👤'};const contact=id=>S.contacts.find(x=>x.id===id);const group=id=>S.groups.find(x=>x.id===id);const fmt=d=>new Date(d+'T12:00:00').toLocaleDateString('ko-KR',{month:'long',day:'numeric'});const days=(a,b)=>Math.floor((new Date(b)-new Date(a))/86400000);function avatar(id){let u=user(id);return `<div class="avatar">${u.emoji}</div>`}/* ============================================================
@@ -6055,6 +6059,7 @@ function ieumPchatHandleCorrection(p, raw){
 /* ---------- 입력 핸들러 ---------- */
 function ieumPchatChip(i){
   var p = ieumPchatGet();
+  if (p.llmBusy) return;
   var c = (p.chips || [])[i];
   if (!c) return;
   var act = c.act || '';
@@ -6062,6 +6067,13 @@ function ieumPchatChip(i){
   p.chips = [];
   if (act === 'close') { ieumPchatClose(p, { early: true }); ieumPchatPaint(); return; }
   p.turns += 1;
+  if (act === 'llm') {
+    var llmText = String(c.say || c.label || '');
+    if (ieumPchatLLMEnabled()) { ieumPchatLLMSend(p, llmText); return; }
+    ieumPchatRuleHandle(p, llmText, true);
+    ieumPchatPaint();
+    return;
+  }
   if (act === 'clarify') { ieumPchatHandleClarify(p, c.value || c.label || ''); ieumPchatPaint(); return; }
   if (p.step === 'opener' && act === 'intent') {
     p.intent = c.value || '';
@@ -6391,8 +6403,268 @@ function ieumPchatAnswerText(p, raw){
   }
   ieumPchatNextStep(p);
 }
+/* ---------- 규칙 기반 엔진 처리(기존 462c002 흐름 · LLM 미설정/실패 시 폴백) ---------- */
+function ieumPchatRuleHandle(p, raw, skipTurns){
+  if (!skipTurns) p.turns += 1;
+  if (p.step !== 'opener' && ieumPchatIsCorrection(raw)) { ieumPchatHandleCorrection(p, raw); return; }
+  if (p.step === 'opener') ieumPchatFreeOpener(p, raw);
+  else ieumPchatAnswerText(p, raw);
+}
+
+/* ---------- 하이브리드: 강아지 수다 LLM 프록시(Cloudflare Worker · Gemini 3.5 Flash-Lite) ----------
+   - 입력 1차: POST ${puppyProxyUrl}/api/puppy-chat (13초 AbortController 타임아웃)
+   - 성공(200·ok:true): 평평한 응답(reply/followUpQuestion/quickChips/shouldWrapUp/isCorrection/memoryPatch)을
+     기존 상태·기억 카드·ieum_memories 단일 문서·localPeople·[일상] 자동 꾸미기에 병합
+   - 실패·타임아웃·429·오프라인: 흔적 없이 규칙 기반 엔진으로 조용히 폴백 */
+var IEUM_PCHAT_LLM_TIMEOUT_MS = 13000;
+function ieumPchatProxyBase(){
+  try { var c = (typeof window !== 'undefined' && window.IEUM_INTEGRATIONS) || {}; return String(c.puppyProxyUrl || '').replace(/\/+$/, ''); } catch (e) { return ''; }
+}
+function ieumPchatLLMEnabled(){
+  try { return !!(ieumPchatProxyBase() && typeof fetch === 'function' && typeof AbortController === 'function'); } catch (e) { return false; }
+}
+function ieumPchatTodayKst(){
+  try { var t = String(ieumCheckinToday() || '').slice(0, 10); if (/^\d{4}-\d{2}-\d{2}$/.test(t)) return t; } catch (e) {}
+  try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date()); } catch (e2) {}
+  return new Date().toISOString().slice(0, 10);
+}
+function ieumPchatLLMHistory(p){
+  var msgs = ((p && p.messages) || []).slice();
+  for (var end = msgs.length - 1; end >= 0; end--) {
+    var m0 = msgs[end];
+    if (!m0 || m0.type === 'remember' || m0.type === 'thinking') continue;
+    if (m0.from === 'me') { msgs = msgs.slice(0, end); break; }
+  }
+  var turns = [];
+  for (var i = 0; i < msgs.length; i++) {
+    var m = msgs[i];
+    if (!m || m.type === 'remember' || m.type === 'thinking') continue;
+    var t = String(m.text || '').replace(/\s+/g, ' ').trim().slice(0, 500);
+    if (!t) continue;
+    var role = m.from === 'me' ? 'user' : 'puppy';
+    var last = turns[turns.length - 1];
+    if (last && last.role === role) last.text = (last.text + ' ' + t).slice(0, 500);
+    else turns.push({ role: role, text: t });
+  }
+  return turns.slice(-8);
+}
+function ieumPchatLLMKnownPeople(){
+  var out = [];
+  try {
+    (S.contacts || []).forEach(function(c){
+      if (!c || !c.id) return;
+      var u = null; try { u = user(c.id); } catch (e) {}
+      var nm = (u && u.name) ? ieumPchatDisplayPerson(u.name) : '';
+      if (!nm) return;
+      for (var i = 0; i < out.length; i++) { if (out[i].name === nm) return; }
+      var item = { name: nm.slice(0, 30) };
+      if (c.lifeStage) item.lifeStage = String(c.lifeStage).slice(0, 20);
+      out.push(item);
+    });
+  } catch (e) {}
+  return out.slice(0, 20);
+}
+function ieumPchatLLMDraft(p){
+  var d = (p && p.pending) || {};
+  var td = String(ieumCheckinToday() || '').slice(0, 10);
+  var date = d.date ? String(d.date).slice(0, 10) : null;
+  if (date && td && date === td) date = null; /* 기본값(오늘)은 알려진 날짜로 보내지 않는다 */
+  return {
+    date: date,
+    people: Array.isArray(d.people) ? d.people.slice(0, 10) : [],
+    unlinkedPeopleMentioned: Array.isArray(d.unlinkedPeopleMentioned) ? d.unlinkedPeopleMentioned.slice(0, 10) : [],
+    location: d.location || null,
+    place: d.place || null,
+    activity: d.activity || null,
+    menu: d.menu || null,
+    occasion: d.occasion || null,
+    mood: d.mood || null,
+    lifeStage: d.lifeStage || null,
+    militaryRank: d.militaryRank || null,
+    contactNote: d.contactNote || null,
+    friendNote: d.friendNote || null
+  };
+}
+function ieumPchatLLMPayload(p, raw){
+  var ctx = null; try { ctx = ieumPchatCtx(); } catch (e) {}
+  var area = (ctx && ctx.area) || p.area || '';
+  return {
+    message: String(raw || '').slice(0, 500),
+    todayKst: ieumPchatTodayKst(),
+    geoArea: area ? String(area).slice(0, 40) : null,
+    history: ieumPchatLLMHistory(p),
+    knownPeople: ieumPchatLLMKnownPeople(),
+    currentDraft: ieumPchatLLMDraft(p)
+  };
+}
+function ieumPchatLLMCall(p, raw, cb){
+  var base = ieumPchatProxyBase();
+  var finished = false;
+  function fin(data){ if (finished) return; finished = true; try { cb(data); } catch (e) { try { console.warn('IEUM pchat llm cb', e); } catch (_) {} } }
+  if (!base || typeof fetch !== 'function' || typeof AbortController !== 'function') { fin(null); return; }
+  var ctrl = null, timer = null;
+  try { ctrl = new AbortController(); } catch (e) { ctrl = null; }
+  timer = setTimeout(function(){ try { if (ctrl) ctrl.abort(); } catch (e) {} fin(null); }, IEUM_PCHAT_LLM_TIMEOUT_MS);
+  var payload = null;
+  try { payload = ieumPchatLLMPayload(p, raw); } catch (e) { payload = { message: String(raw || '').slice(0, 500) }; }
+  var opts = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) };
+  if (ctrl && ctrl.signal) opts.signal = ctrl.signal;
+  var req = null;
+  try { req = fetch(base + '/api/puppy-chat', opts); } catch (e) { clearTimeout(timer); fin(null); return; }
+  Promise.resolve(req).then(function(res){
+    if (!res || !res.ok) return null; /* 429 · 502 · 503 등 → 규칙 기반 폴백 */
+    return res.json().catch(function(){ return null; });
+  }).then(function(data){
+    clearTimeout(timer);
+    if (data && data.ok === true && typeof data.reply === 'string' && data.reply.trim()) fin(data);
+    else fin(null);
+  }).catch(function(){
+    clearTimeout(timer);
+    fin(null); /* 타임아웃·오프라인 → 규칙 기반 폴백 */
+  });
+}
+function ieumPchatLLMSplitNames(arr){
+  var out = [];
+  function push(n){
+    n = String(n == null ? '' : n).replace(/\s+/g, ' ').trim();
+    if (!n) return;
+    var disp = ieumPchatDisplayPerson(n);
+    if (disp.indexOf('·') !== -1) {
+      disp.split('·').forEach(function(x){ x = String(x).trim(); if (x && x !== '혼자' && out.indexOf(x) === -1) out.push(x); });
+      return;
+    }
+    if (disp && disp !== '혼자' && out.indexOf(disp) === -1) out.push(disp);
+  }
+  if (!Array.isArray(arr)) return out;
+  for (var i = 0; i < arr.length; i++) String(arr[i] == null ? '' : arr[i]).split(/[·,、\/]/).forEach(push);
+  return out;
+}
+function ieumPchatLLMHasAlone(arr){
+  if (!Array.isArray(arr)) return false;
+  for (var i = 0; i < arr.length; i++) { if (String(arr[i] == null ? '' : arr[i]).trim() === '혼자') return true; }
+  return false;
+}
+function ieumPchatLLMUniq(list){ var o = []; (list || []).forEach(function(x){ if (x && o.indexOf(x) === -1) o.push(x); }); return o.slice(0, 10); }
+function ieumPchatLLMApply(p, raw, data){
+  p = p || ieumPchatGet();
+  p.pending = p.pending || ieumPchatNewPending();
+  var d = p.pending;
+  var mp = (data && data.memoryPatch && typeof data.memoryPatch === 'object') ? data.memoryPatch : {};
+  var isCorr = data.isCorrection === true;
+  var patch = { raw: String(raw || '') };
+
+  /* 1) 날짜 — 모델이 todayKst 기준으로 계산한 날짜 */
+  if (mp.date && /^\d{4}-\d{2}-\d{2}$/.test(String(mp.date))) { d.date = String(mp.date).slice(0, 10); patch.date = d.date; }
+
+  /* 2) 기억 텍스트 필드 — 정정(isCorrection)이면 모델이 남긴 값만 남기고 잘못 잡힌 필드는 비운다 */
+  var textKeys = ['location', 'place', 'activity', 'menu', 'occasion', 'mood', 'lifeStage', 'militaryRank', 'contactNote', 'friendNote'];
+  for (var i = 0; i < textKeys.length; i++) {
+    var k = textKeys[i];
+    var v = (mp[k] === undefined || mp[k] === null) ? '' : String(mp[k]).replace(/\s+/g, ' ').trim().slice(0, 100);
+    if (isCorr) d[k] = v;
+    else if (v) d[k] = v;
+  }
+
+  /* 3) 사람 — '부모님'은 Worker가 이미 ['엄마','아빠']로 펼쳐서 보낸다 */
+  var mpPeopleRaw = Array.isArray(mp.people) ? mp.people : [];
+  var mpUnlinkedRaw = Array.isArray(mp.unlinkedPeopleMentioned) ? mp.unlinkedPeopleMentioned : [];
+  var aloneMentioned = ieumPchatLLMHasAlone(mpPeopleRaw) || ieumPchatLLMHasAlone(mpUnlinkedRaw);
+  var inNames = ieumPchatLLMSplitNames(mpPeopleRaw);
+  var unNames = ieumPchatLLMSplitNames(mpUnlinkedRaw);
+  var oldPeople = Array.isArray(d.people) ? d.people.slice() : [];
+  var oldUnlinked = Array.isArray(d.unlinkedPeopleMentioned) ? d.unlinkedPeopleMentioned.slice() : [];
+  var newPeople, newUnlinked;
+  if (isCorr) {
+    newPeople = ieumPchatLLMUniq(inNames.concat(unNames));
+    newUnlinked = ieumPchatLLMUniq(unNames).filter(function(n){ return newPeople.indexOf(n) !== -1; });
+  } else {
+    newPeople = ieumPchatLLMUniq(oldPeople.concat(inNames, unNames));
+    newUnlinked = ieumPchatLLMUniq(oldUnlinked.concat(unNames)).filter(function(n){ return newPeople.indexOf(n) !== -1; });
+  }
+  d.people = newPeople;
+  d.unlinkedPeopleMentioned = newUnlinked;
+
+  /* 4) 함께한 사람(friendName/friendId)·혼자 여부 */
+  if (aloneMentioned) { p.alone = true; d.alone = true; }
+  var comp = newPeople.filter(function(n){ return newUnlinked.indexOf(n) === -1; });
+  if (!comp.length) comp = newPeople.slice();
+  if (comp.length) {
+    var dispName = ieumPchatDisplayPerson(comp.join('·'));
+    var fc = null; try { fc = ieumPchatFindContact(comp); } catch (e) {}
+    var fid = '';
+    if (fc && (comp.length === 1 || ieumPchatFamilyInfo(dispName))) fid = fc.id;
+    d.friendName = dispName; d.friendId = fid;
+    d.alone = false; p.alone = false;
+    if (comp.length >= 2 && comp.indexOf('엄마') !== -1 && comp.indexOf('아빠') !== -1) d.familyKey = '부모님';
+  } else if (aloneMentioned) {
+    d.friendName = ''; d.friendId = ''; d.alone = true; p.alone = true;
+  }
+  p.friendName = d.friendName || '';
+  p.friendId = d.friendId || '';
+
+  /* 5) 기억 카드·문서: 기존 강아지 수다 저장 경로 재사용
+        (단일 기억 문서 업데이트 · ieum_memories · 초대 전 인연(localPeople) 등록 · [일상] 자동 꾸미기) */
+  ieumPchatRecord(p, patch);
+
+  /* 6) 진행 표시용 플랜(없을 때만) */
+  if (!p.plan) {
+    p.topic = p.topic || ieumPchatTopicOf(d);
+    p.intent = p.intent || (d.friendName && ieumPchatIsFamilyLabel(d.friendName) ? 'family' : (d.friendName ? 'friend' : (d.menu ? 'meal' : 'happy')));
+    p.plan = ieumPchatPlan(p.intent, p);
+    p.done = p.done || {};
+    p.done.what = true;
+  }
+
+  /* 7) 강아지 답변(리액션 + 꼬리 질문 한 버블) · quickChips */
+  p.step = 'llm';
+  p.llmMode = true;
+  var reply = String(data.reply || '').replace(/\s+/g, ' ').trim().slice(0, 400);
+  var fq = data.followUpQuestion ? String(data.followUpQuestion).replace(/\s+/g, ' ').trim().slice(0, 200) : '';
+  var bubble = reply + (fq ? (reply ? ' ' : '') + fq : '');
+  if (bubble) ieumPchatPupSay(p, bubble);
+
+  if (data.shouldWrapUp === true) {
+    p.chips = [];
+    try { ieumPchatClose(p); } catch (e) {}
+    return;
+  }
+  var chips = [];
+  if (Array.isArray(data.quickChips)) {
+    data.quickChips.forEach(function(c){
+      var label = String(c == null ? '' : c).replace(/\s+/g, ' ').trim().slice(0, 24);
+      if (label) chips.push({ label: label, say: label, act: 'llm' });
+    });
+  }
+  ieumPchatSetChips(p, chips);
+}
+function ieumPchatLLMSend(p, raw){
+  if (!p) return;
+  p.llmToken = (p.llmToken || 0) + 1;
+  var token = p.llmToken;
+  p.llmBusy = true;
+  var think = { from: 'pup', type: 'thinking', text: '멍… 잠깐 생각 중이에요!' };
+  p.messages.push(think);
+  ieumPchatPaint();
+  ieumPchatLLMCall(p, raw, function(data){
+    if (typeof IEUM_PCHAT !== 'undefined' && IEUM_PCHAT && IEUM_PCHAT !== p) return;
+    if (p.llmToken !== token) return;
+    p.llmBusy = false;
+    var idx = p.messages.indexOf(think);
+    if (idx !== -1) p.messages.splice(idx, 1);
+    var ok = !!(data && data.ok === true && data.reply);
+    if (ok) {
+      try { ieumPchatLLMApply(p, raw, data); } catch (e) { ok = false; try { console.warn('IEUM pchat llm apply', e); } catch (_) {} }
+    }
+    if (!ok) {
+      /* 실패·타임아웃·429·오프라인 → 조용히 기존 규칙 기반 엔진으로 폴백 */
+      try { ieumPchatRuleHandle(p, raw, true); } catch (e2) { try { console.warn('IEUM pchat rule fallback', e2); } catch (_) {} }
+    }
+    ieumPchatPaint();
+  });
+}
 function ieumPchatSend(){
   var p = ieumPchatGet();
+  if (p.llmBusy) return;
   var el = document.getElementById('ieumPuppyChatInput');
   var raw = String((el && el.value) || '').trim();
   if (!raw) { try { ieumBoardToast('한 줄로 적어 주세요 · 예) 잠실서 휴가 나온 민수랑 감자탕 먹었어'); } catch (e) {} return; }
@@ -6406,13 +6678,8 @@ function ieumPchatSend(){
   p.turns += 1;
   p.messages.push({ from: 'me', type: 'text', text: raw });
   p.chips = [];
-  if (p.step !== 'opener' && ieumPchatIsCorrection(raw)) {
-    ieumPchatHandleCorrection(p, raw);
-    ieumPchatPaint();
-    return;
-  }
-  if (p.step === 'opener') ieumPchatFreeOpener(p, raw);
-  else ieumPchatAnswerText(p, raw);
+  if (ieumPchatLLMEnabled()) { ieumPchatLLMSend(p, raw); return; }
+  ieumPchatRuleHandle(p, raw, true);
   ieumPchatPaint();
 }
 
@@ -6513,7 +6780,7 @@ function ieumPchatBoxHtml(){
   h += '<div class="pchatHead">' +
        '<span class="pchatPup">' + ieumPupSvg(72) + '</span>' +
        '<div class="pchatHeadTxt">' +
-         '<span class="pchatKicker">🐾 강아지 수다 · 먼저 말 걸어요</span>' +
+         '<span class="pchatKicker">🐾 강아지 수다 · 먼저 말 걸어요' + (p.llmMode ? ' <span class="pchatAiBadge">✨ AI</span>' : '') + '</span>' +
          '<div class="pchatTitle">오늘 기억해 둘 일, 강아지한테 살짝 들려줄래요?</div>' +
          ieumPchatProgHtml(p) +
        '</div>' + ieumPchatGeoBtnHtml() + '</div>';
@@ -6521,6 +6788,10 @@ function ieumPchatBoxHtml(){
   (p.messages || []).forEach(function(m){
     if (m.from === 'me') {
       h += '<div class="pchatBub me"><div class="pchatBubble">' + esc(m.text) + '</div></div>';
+      return;
+    }
+    if (m.type === 'thinking') {
+      h += '<div class="pchatBub pup"><span class="pchatMiniPup">' + ieumPupSvg(34) + '</span><div class="pchatBubble pchatThink">' + esc(m.text) + '<span class="pchatDots"><i></i><i></i><i></i></span></div></div>';
       return;
     }
     if (m.type === 'remember') {
