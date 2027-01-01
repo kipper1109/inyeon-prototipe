@@ -6581,6 +6581,14 @@ function ieumPchatLLMApply(p, raw, data){
     newPeople = ieumPchatLLMUniq(oldPeople.concat(inNames, unNames));
     newUnlinked = ieumPchatLLMUniq(oldUnlinked.concat(unNames)).filter(function(n){ return newPeople.indexOf(n) !== -1; });
   }
+  /* '친구' 같은 뭉뚱그린 호칭은 더 구체적인 사람(예: 고등학교 친구)이 함께 있으면 정리한다 */
+  if (newPeople.length >= 2) {
+    var specificNames = newPeople.filter(function(n){ return n !== '친구' && n !== '지인' && n !== '동료'; });
+    if (specificNames.length) {
+      newPeople = specificNames;
+      newUnlinked = newUnlinked.filter(function(n){ return newPeople.indexOf(n) !== -1; });
+    }
+  }
   d.people = newPeople;
   d.unlinkedPeopleMentioned = newUnlinked;
 
