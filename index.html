@@ -1081,20 +1081,161 @@ function ieumCheckinDetectLifeStage(text){
   return { lifeStage: '', militaryRank: '' };
 }
 /* 한 줄 자유 입력 → 구조화(결정적 규칙 기반). 예) "잠실서 휴가 나온 민수랑 감자탕 먹었어" */
+/* ── 시기 표현(dateLabel) ↔ 정확한 날짜 계산 · 발화 시점과 일정 시점 분리 (Worker와 같은 규칙) ── */
+var IEUM_WEEKDAY_KO_CHAR = { '일': 0, '월': 1, '화': 2, '수': 3, '목': 4, '금': 5, '토': 6 };
+var IEUM_APPROX_DATE_RE = /(다음\s*주|이번\s*주|금주|차주|지난\s*주|저번\s*주|다음\s*달|이번\s*달|지난\s*달|조만간|언젠가|나중에|다음에|주말|평일|주중|쯤|무렵|즈음|미정|언제)/;
+var IEUM_DATE_LABEL_STRIP_RE = /(?:다음|이번|금주|차주|지난|저번)\s*주\s*(?:월|화|수|목|금|토|일)요일|(?:지난|저번)\s*(?:주\s*)?주말|다음\s*(?:주\s*)?주말|이번\s*(?:주\s*)?주말|(?:다음|이번|지난|저번)\s*(?:주|달)|조만간|언젠가|나중에|다음에|주말|내일|모레|글피|오늘|어젯밤|어제|그저께|그제|엊그제/g;
+function ieumDateValid(s){ return /^\d{4}-\d{2}-\d{2}$/.test(String(s || '')) && !!ieumTopicParts(s).y; }
+function ieumDateMondayOf(td){
+  var dow = ieumCheckinWeekday(td); if (dow < 0) return td;
+  return ieumCheckinShiftDate(td, dow === 0 ? -6 : 1 - dow);
+}
+function ieumDateLastWeekendSat(td){
+  var dow = ieumCheckinWeekday(td);
+  if (dow === 6) return ieumCheckinShiftDate(td, -7);
+  if (dow === 0) return ieumCheckinShiftDate(td, -1);
+  return ieumCheckinShiftDate(td, -(dow + 1));
+}
+function ieumDateUpcomingWeekendSat(td){
+  var dow = ieumCheckinWeekday(td);
+  if (dow === 6 || dow === 0) return td;
+  return ieumCheckinShiftDate(td, 6 - dow);
+}
+function ieumIsVagueDateLabel(label){
+  var s = String(label || '').replace(/\s+/g, ' ').trim();
+  return !!s && IEUM_APPROX_DATE_RE.test(s);
+}
+function ieumResolveDateLabel(label, td){
+  var s = String(label || '').replace(/\s+/g, ' ').trim();
+  if (!s || !ieumDateValid(td)) return '';
+  var iso = s.match(/\d{4}-\d{2}-\d{2}/); if (iso && ieumDateValid(iso[0])) return iso[0];
+  if (/^(?:바로\s*)?오늘(?:\s*(?:중|안|낮|밤|저녁|아침|오전|오후))?(?:에)?$/.test(s)) return td;
+  if (/^(?:바로\s*)?어제(?:\s*(?:밤|저녁|낮|아침))?(?:에)?$/.test(s)) return ieumCheckinShiftDate(td, -1);
+  if (/^(?:그제|그저께|엊그제)(?:에)?$/.test(s)) return ieumCheckinShiftDate(td, -2);
+  if (/^내일(?:\s*(?:낮|밤|저녁|아침|오전|오후))?(?:에)?$/.test(s)) return ieumCheckinShiftDate(td, 1);
+  if (/^모레(?:에)?$/.test(s)) return ieumCheckinShiftDate(td, 2);
+  if (/^글피(?:에)?$/.test(s)) return ieumCheckinShiftDate(td, 3);
+  if (/(?:지난|저번)\s*(?:주\s*)?주말/.test(s)) return ieumDateLastWeekendSat(td);
+  if (/다음\s*(?:주\s*)?주말|차주\s*주말/.test(s)) return ieumCheckinShiftDate(ieumDateMondayOf(td), 12);
+  if (/이번\s*(?:주\s*)?주말|금주\s*주말/.test(s)) return ieumDateUpcomingWeekendSat(td);
+  var wd = s.match(/(이번|금주|다음|차주|지난|저번)\s*주\s*(월|화|수|목|금|토|일)요일/);
+  if (wd) {
+    var off = /다음|차주/.test(wd[1]) ? 7 : (/지난|저번/.test(wd[1]) ? -7 : 0);
+    var target = IEUM_WEEKDAY_KO_CHAR[wd[2]];
+    return ieumCheckinShiftDate(ieumDateMondayOf(td), off + ((target + 6) % 7));
+  }
+  var md = s.match(/(?:(\d{4})\s*년\s*)?(\d{1,2})\s*월\s*(\d{1,2})\s*일/);
+  if (md) {
+    var mm = Number(md[2]), dd = Number(md[3]), y = md[1] ? Number(md[1]) : Number(String(td).slice(0, 4));
+    var cand = y + '-' + ieumTopicPad(mm) + '-' + ieumTopicPad(dd);
+    if (!ieumDateValid(cand)) return '';
+    if (!md[1]) {
+      var diff = ieumTopicDaysBetween(td, cand);
+      if (diff > 183) cand = (y - 1) + '-' + ieumTopicPad(mm) + '-' + ieumTopicPad(dd);
+      else if (diff < -183) cand = (y + 1) + '-' + ieumTopicPad(mm) + '-' + ieumTopicPad(dd);
+      if (!ieumDateValid(cand)) return '';
+    }
+    return cand;
+  }
+  return '';
+}
+function ieumInferDateLabelFromText(text){
+  var s = String(text || '').replace(/\s+/g, ' ').trim();
+  if (!s) return '';
+  var pats = [
+    [/(?:다음|이번|금주|차주|지난|저번)\s*주\s*(?:월|화|수|목|금|토|일)요일/, ''],
+    [/(?:지난|저번)\s*(?:주\s*)?주말/, '지난 주말'],
+    [/(?:지난|저번)\s*주\s*주말/, '지난 주 주말'],
+    [/다음\s*(?:주\s*)?주말|차주\s*주말/, '다음 주 주말'],
+    [/이번\s*(?:주\s*)?주말|금주\s*주말/, '이번 주 주말'],
+    [/다음\s*달/, '다음 달'],
+    [/이번\s*달|금달/, '이번 달'],
+    [/지난\s*달|저번\s*달/, '지난 달'],
+    [/다음\s*주|차주/, '다음 주'],
+    [/이번\s*주|금주/, '이번 주'],
+    [/지난\s*주|저번\s*주/, '지난 주'],
+    [/조만간/, '조만간'],
+    [/언젠가/, '언젠가'],
+    [/나중에/, '나중에'],
+    [/다음에/, '다음에'],
+    [/주말(?:에|쯤)?/, '주말'],
+    [/내일/, '내일'],
+    [/모레/, '모레'],
+    [/글피/, '글피'],
+    [/오늘\s*(?:밤|저녁|낮|아침)?/, '오늘'],
+    [/어젯밤|어제/, '어제'],
+    [/그저께|그제|엊그제/, '그제']
+  ];
+  for (var i = 0; i < pats.length; i++) { var m = s.match(pats[i][0]); if (m) return String(pats[i][1] || m[0]).replace(/\s+/g, ' ').trim(); }
+  return '';
+}
+function ieumTimingFromLabel(label){
+  var s = String(label || '');
+  if (!s) return '';
+  if (/다음\s*주|다음\s*달|차주|조만간|언젠가|나중에|다음에/.test(s)) return 'future';
+  if (/지난\s*주|지난\s*달|저번|어젯밤|어제|그제|그저께|엊그제/.test(s)) return 'past';
+  return '';
+}
+function ieumTimingFromTense(text){
+  var s = String(text || '');
+  if (!s) return '';
+  if (/(?:가|먹|보|만나|하|놀|다녀오|잡|정하|예약하|나가)기로\s*(?:했|해|하였|했습니다)|(?:갈|먹을|볼|만날|할)\s*(?:거|예정|게|거야|거예요|겁니다)|예정(?:이|야|입니다|이에요)|계획(?:이|야|중)/.test(s)) return 'future';
+  if (/(?:먹었|마셨|갔었|갔다|만났|봤|다녀왔|하셨|드셨|드셨어|보셨어|였어요|이었어요|했어요|했어|했음|했다|였지|이었네)(?:\s|$|[.!?~])/.test(s)) return 'past';
+  return '';
+}
+/* 일정·기억 카드 날짜 문구: 과거는 날짜, 미래 약속은 "(예정)"·날짜 없으면 "날짜 미정" */
+function ieumEventDayText(date, dateLabel, timing, approx){
+  var d = String(date || '').slice(0, 10);
+  var dl = String(dateLabel || '').trim();
+  if (timing === 'future') {
+    if (d && ieumDateValid(d)) return fmt(d) + (approx ? '쯤 (예정)' : ' (예정)');
+    if (dl) return dl + ' (예정)';
+    return '날짜 미정';
+  }
+  if (d && ieumDateValid(d)) return fmt(d);
+  if (dl) return dl;
+  return '날짜 미정';
+}
+/* 기억 카드(추억)의 날짜 표기: eventTiming future/unknown을 존중한다 */
+function ieumMemoryDateText(m){
+  m = m || {};
+  var tim = m.eventTiming === 'future' ? 'future' : (m.eventTiming === 'unknown' ? 'unknown' : 'past');
+  if (tim === 'past') {
+    var d = String(m.date || '').slice(0, 10);
+    if (ieumDateValid(d)) return fmt(d);
+    if (m.dateLabel) return String(m.dateLabel);
+    return '날짜 미정';
+  }
+  return ieumEventDayText(m.date, m.dateLabel, tim, m.isDateApproximate === true);
+}
+function ieumRelationDisplay(rel){
+  var s = String(rel || '').replace(/\s+/g, ' ').trim();
+  if (!s) return '';
+  s = s.replace(/^사용자(?:의|와|과)\s*/, '').replace(/^나의\s*/, '').trim();
+  return s.slice(0, 30);
+}
 function ieumCheckinParseText(text, testDate){
   var raw = String(text || '').trim();
   var td = String(testDate || ieumCheckinToday() || '').slice(0, 10);
-  var out = { raw: raw, date: td, dateExplicit: false, alone: false, friendId: '', friendName: '', people: [], familyKey: '', familyGroup: false, familySoft: '', clarify: '', location: '', place: '', placeHint: false, menu: '', activity: '', occasion: '', contactNote: '', lifeStage: '', militaryRank: '' };
+  var out = { raw: raw, date: td, dateExplicit: false, dateLabel: '', eventTiming: '', isDateApproximate: false, alone: false, friendId: '', friendName: '', people: [], familyKey: '', familyGroup: false, familySoft: '', clarify: '', location: '', place: '', placeHint: false, menu: '', activity: '', occasion: '', contactNote: '', lifeStage: '', militaryRank: '' };
   if (!raw) return out;
   try {
-    /* 0) 상대 날짜: 어제/그제/그저께/엊그제/지난 주/이번 주 주말 */
+    /* 0) 상대 날짜·시기 표현: 정확한 날짜가 계산되면 date에, 막연하면 dateLabel에만 기록한다
+          ("다음 주"의 미래 약속을 오늘 날짜로 저장하지 않는다. 미래 약속은 eventTiming 'future'.) */
     var s = raw;
-    if (/지난\s*주\s*주말/.test(raw)) { out.date = ieumCheckinShiftDate(td, -7); out.dateExplicit = true; s = s.replace(/지난\s*주\s*주말/g, ' '); }
-    else if (/이번\s*주\s*주말/.test(raw)) { out.date = ieumCheckinWeekendDate(td, 'this'); out.dateExplicit = true; s = s.replace(/이번\s*주\s*주말/g, ' '); }
-    else if (/그저께|그제|엊그제/.test(raw)) { out.date = ieumCheckinShiftDate(td, -2); out.dateExplicit = true; s = s.replace(/그저께|그제|엊그제/g, ' '); }
-    else if (/어젯밤|어제/.test(raw)) { out.date = ieumCheckinShiftDate(td, -1); out.dateExplicit = true; s = s.replace(/어젯밤|어제/g, ' '); }
-    else if (/오늘/.test(raw)) { out.date = td; out.dateExplicit = true; s = s.replace(/오늘/g, ' '); }
-    else if (/지난\s*주(?:말)?/.test(raw)) { out.date = ieumCheckinShiftDate(td, -7); out.dateExplicit = true; s = s.replace(/지난\s*주(?:말)?/g, ' '); }
+    var tdLabel = ieumInferDateLabelFromText(raw);
+    if (tdLabel) {
+      var tdr = ieumResolveDateLabel(tdLabel, td);
+      out.dateLabel = tdLabel;
+      out.dateExplicit = true;
+      out.date = tdr || '';
+      out.isDateApproximate = !tdr;
+      out.eventTiming = tdr ? (tdr > td ? 'future' : (tdr < td ? 'past' : 'present')) : (ieumTimingFromLabel(tdLabel) || ieumTimingFromTense(raw));
+      s = s.replace(IEUM_DATE_LABEL_STRIP_RE, ' ');
+    } else {
+      var tdTense = ieumTimingFromTense(raw);
+      if (tdTense) out.eventTiming = tdTense;
+    }
     /* 1) 인연: 연락처 → 가족 묶음(부모님·할머니들) → 'X랑/에게' 이름 후보 */
     var best = '', bestId = '';
     try {
@@ -1166,7 +1307,12 @@ function ieumCheckinParseText(text, testDate){
 /* 구조화된 체크인 → 추억(기억 카드) 객체 */
 function ieumCheckinMemoryCard(d){
   d = d || {};
-  var td = String(d.date || ieumCheckinToday() || '').slice(0, 10);
+  var evTiming = String(d.eventTiming || '');
+  var evLabel = String(d.dateLabel || '').replace(/\s+/g, ' ').trim();
+  var evApprox = d.isDateApproximate === true;
+  var __rawDate = String(d.date || '').slice(0, 10);
+  var td = ieumDateValid(__rawDate) ? __rawDate : ((evTiming === 'future' || evTiming === 'unknown') ? '' : String(ieumCheckinToday() || '').slice(0, 10));
+  var __isFuture = evTiming === 'future';
   var friendId = String(d.friendId || '');
   var friendName = String(d.friendName || '');
   if (!friendName && friendId && typeof user === 'function') { try { friendName = user(friendId).name || ''; } catch (e) {} }
@@ -1192,8 +1338,11 @@ function ieumCheckinMemoryCard(d){
   if (activity) parts.push(activity);
   if (where || menu) {
     var tail = '';
-    if (menu) tail = IEUM_CHECKIN_MEAL_MENUS[menu] ? (menu + ' 먹었어요') : (menu === '커피/디저트' ? menu + ' 마셨어요' : menu + ' 함께했어요');
-    else tail = '시간을 보냈어요';
+    if (menu) {
+      if (__isFuture) tail = (menu === '커피/디저트') ? (menu + ' 마실 예정이에요') : (menu + ' 함께할 예정이에요');
+      else tail = IEUM_CHECKIN_MEAL_MENUS[menu] ? (menu + ' 먹었어요') : (menu === '커피/디저트' ? menu + ' 마셨어요' : menu + ' 함께했어요');
+    }
+    else tail = __isFuture ? '함께할 예정이에요' : '시간을 보냈어요';
     parts.push((where ? where + '에서 ' : '') + tail);
   }
   if (occasion) parts.push(occasion);
@@ -1211,6 +1360,9 @@ function ieumCheckinMemoryCard(d){
     checkin: true, location: loc, place: place, menu: menu, activity: activity, contactNote: contactNote, people: people, occasion: occasion,
     lifeStage: lifeStage, militaryRank: rank, friendName: friendName, alone: !!alone, emoji: '🐾', tint: 1
   };
+  if (evTiming) card.eventTiming = evTiming;
+  if (evLabel) card.dateLabel = evLabel;
+  if (evApprox || __isFuture) card.isDateApproximate = evApprox;
   return card;
 }
 /* 가벼운 트리거: 위치 시뮬레이션(오늘) > 주말(금·토·일, 3일 쿨다운) > 연락 주기 도래(7일 쿨다운) */
@@ -2027,6 +2179,7 @@ function ieumFindContactByName(name){
 function ieumLocalContextLine(c){
   if (!c) return '';
   var bits = [];
+  if (c.relation) bits.push(String(c.relation));
   if (c.lastActivity) bits.push(String(c.lastActivity));
   if (c.lastMenu) bits.push(String(c.lastMenu));
   if (c.lastPlace) bits.push(String(c.lastPlace)); else if (c.lastLocation) bits.push(String(c.lastLocation));
@@ -2049,19 +2202,30 @@ function ieumLocalPersonEnsure(name, meta){
   }
   var clean = ieumPersonCleanName(name) || disp;
   var td = String(S.testDate || ieumCheckinToday() || '').slice(0, 10);
-  var when = String(meta.date || td).slice(0, 10) || td;
+  var __evTiming = String(meta.eventTiming || '');
+  var __futureish = (__evTiming === 'future' || __evTiming === 'unknown');
+  var when = String(meta.date || '').slice(0, 10);
+  if (!when && !__futureish) when = td;
+  var lastWhen = (__futureish || !when) ? td : when;
   var c = ieumFindContactByName(clean);
   var created = false;
   if (!c) {
     var id = 'u_' + Math.random().toString(36).slice(2, 9);
     S.users = S.users || [];
     S.users.push({ id: id, name: clean, emoji: ieumPersonEmoji(clean), role: '초대 전 인연', 'local': true });
-    c = { id: id, last: when, cycle: 30, meet: when, notes: '', interest: '', groupIds: [], linked: false, status: 'local', isInvited: false, 'local': true, source: String(meta.source || 'auto'), createdAt: td, updatedAt: td };
+    c = { id: id, last: lastWhen, cycle: 30, meet: lastWhen, notes: '', interest: '', groupIds: [], linked: false, status: 'local', isInvited: false, 'local': true, source: String(meta.source || 'auto'), createdAt: td, updatedAt: td };
     S.contacts = S.contacts || [];
     S.contacts.push(c);
     created = true;
   }
-  if (meta.date) { if (String(c.last || '') !== when) c.last = when; if (!c.meet || String(c.meet) === String(td)) c.meet = when; }
+  if (__evTiming) {
+    c.lastEventTiming = __evTiming === 'future' ? 'future' : (__evTiming === 'unknown' ? 'unknown' : 'past');
+    c.lastDate = when;
+    c.lastDateLabel = String(meta.dateLabel || '');
+    c.lastDateApprox = meta.isDateApprox === true;
+  }
+  if (meta.relation) { var __rel = ieumRelationDisplay(meta.relation); if (__rel && c.relation !== __rel) c.relation = __rel; }
+  if (meta.date && !__futureish) { if (String(c.last || '') !== when) c.last = when; if (!c.meet || String(c.meet) === String(td)) c.meet = when; }
   if (meta.activity) c.lastActivity = String(meta.activity);
   if (meta.menu) c.lastMenu = String(meta.menu);
   if (meta.place) c.lastPlace = String(meta.place);
@@ -2190,7 +2354,8 @@ function ieumRegisterCardPeople(card, source, snap){
     if (Array.isArray(card.people) && card.people.length) card.people.forEach(add);
     if (card.friendName) add(card.friendName);
     /* lifeStage 는 여러 인연에게 번지지 않도록 여기서는 일괄 적용하지 않고, card.personStates 로 해당 인연에게만 적용한다 */
-    var meta = { date: card.date || td, activity: card.activity || '', menu: card.menu || '', place: card.place || '', location: card.location || '', occasion: card.occasion || '', lifeStage: '', militaryRank: '', source: source || 'auto', snippet: '' };
+    var __evTiming = (card.eventTiming === 'future' || card.eventTiming === 'unknown') ? card.eventTiming : 'past';
+    var meta = { date: (__evTiming === 'past' ? (card.date || td) : String(card.date || '')), dateLabel: card.dateLabel || '', eventTiming: __evTiming, isDateApprox: card.isDateApproximate === true, activity: card.activity || '', menu: card.menu || '', place: card.place || '', location: card.location || '', occasion: card.occasion || '', lifeStage: '', militaryRank: '', source: source || 'auto', snippet: '' };
     var owner = null;
     try { if (card.user && card.user !== S.currentUser && card['with'] !== 'self') owner = contact(card.user); } catch (e) {}
     names.forEach(function(n){
@@ -2264,6 +2429,7 @@ function ieumLocalPeoplePayload(){
         lastActivity: String(c.lastActivity || ''), lastMenu: String(c.lastMenu || ''), lastPlace: String(c.lastPlace || ''),
         lastLocation: String(c.lastLocation || ''), lastOccasion: String(c.lastOccasion || ''),
         lifeStage: String(c.lifeStage || ''), militaryRank: String(c.militaryRank || ''), lifeStageAt: String(c.lifeStageAt || ''),
+        relation: String(c.relation || ''), lastEventTiming: String(c.lastEventTiming || ''), lastDate: String(c.lastDate || ''), lastDateLabel: String(c.lastDateLabel || ''), lastDateApprox: c.lastDateApprox === true,
         isInvited: !!c.isInvited, invitedAt: String(c.invitedAt || ''), inviteCode: String(c.inviteCode || ''),
         source: String(c.source || 'auto'), updatedAt: String(c.updatedAt || S.testDate || '')
       };
@@ -2292,11 +2458,12 @@ function ieumApplyLocalPeople(lp){
         S.users.push({ id: c.id, name: nm, emoji: String(p.emoji || ieumPersonEmoji(nm)), role: '초대 전 인연', 'local': true });
         changed = true;
       }
-      ['last','meet','notes','interest','lastActivity','lastMenu','lastPlace','lastLocation','lastOccasion','lifeStage','militaryRank','lifeStageAt','invitedAt','inviteCode','source','updatedAt'].forEach(function(k){
+      ['last','meet','notes','interest','lastActivity','lastMenu','lastPlace','lastLocation','lastOccasion','lifeStage','militaryRank','lifeStageAt','relation','lastEventTiming','lastDate','lastDateLabel','invitedAt','inviteCode','source','updatedAt'].forEach(function(k){
         var v = String(p[k] === undefined || p[k] === null ? '' : p[k]);
         if (v && String(c[k] || '') !== v) { c[k] = v; changed = true; }
       });
       if (typeof p.isInvited === 'boolean' && !!c.isInvited !== p.isInvited) { c.isInvited = p.isInvited; changed = true; }
+      if (typeof p.lastDateApprox === 'boolean' && !!c.lastDateApprox !== p.lastDateApprox) { c.lastDateApprox = p.lastDateApprox; changed = true; }
     });
   } catch (e) {}
   if (changed) { try { save(); } catch (e) {} }
@@ -2325,8 +2492,8 @@ window.IEUM_INTEGRATIONS = {
   // [설정 4] 강아지 수다 LLM 프록시 (Cloudflare Worker · Gemini 3.5 Flash-Lite) — 공개 가능한 주소, 끝 슬래시 없음
   puppyProxyUrl: 'https://ieum-puppy-proxy.leegbig09.workers.dev'
 };
-const NAV=[['home','오늘','⌂'],['people','인연','♡'],['moments','일상','▧'],['chat','채팅','◌'],['memories','추억','◷']];const avatars=['👩🏻','👨🏻','🧑🏻‍🎓','🧑🏻‍🦱','👩🏻‍💻','👨🏻‍🏫','🙂','🧑🏻'];const now=new Date();const offset=(d,n)=>{let x=new Date(d);x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)};const seed={};Object.assign(seed,{version:'0.2.1',currentUser:'',editOverrides:[],testDate:now.toISOString().slice(0,10),tab:'home',settings:{simple:false,ai:true,aiConsent:true,frequency:3},users:[],groups:[],contacts:[],posts:[],memories:[],messages:[],invitations:[],logs:[],subscription:{plan:'trial',start:now.toISOString().slice(0,10),end:offset(now,90),partner:'',status:'체험 대기'}});
-let S=load();function load(){try{let x=JSON.parse(localStorage.getItem('ieum-v010'));if(x&&x.version==='0.2.1')return x}catch{}return structuredClone(seed)}function blankState(){return structuredClone(seed)}function loadForAccount(id){try{let x=JSON.parse(localStorage.getItem('inyeon-data-'+id)||'null');if(x&&x.version==='0.2.1'){x.currentUser=id;return x}}catch{}let x=blankState();x.currentUser=id;return x}function save(){localStorage.setItem('inyeon-data-'+(S.currentUser||'unauthenticated'),JSON.stringify(S))}function log(x){S.logs.unshift(`[${S.testDate}] ${x}`);S.logs=S.logs.slice(0,40);save()}const user=id=>S.users.find(x=>x.id===id)||{id,name:'알 수 없음',emoji:'👤'};const contact=id=>S.contacts.find(x=>x.id===id);const group=id=>S.groups.find(x=>x.id===id);const fmt=d=>new Date(d+'T12:00:00').toLocaleDateString('ko-KR',{month:'long',day:'numeric'});const days=(a,b)=>Math.floor((new Date(b)-new Date(a))/86400000);function avatar(id){let u=user(id);return `<div class="avatar">${u.emoji}</div>`}/* ============================================================
+const NAV=[['home','오늘','⌂'],['people','인연','♡'],['moments','일상','▧'],['chat','채팅','◌'],['memories','추억','◷']];const avatars=['👩🏻','👨🏻','🧑🏻‍🎓','🧑🏻‍🦱','👩🏻‍💻','👨🏻‍🏫','🙂','🧑🏻'];const now=new Date();function ieumKstToday(){try{return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul'}).format(new Date());}catch(e){return new Date(Date.now()+9*3600*1000).toISOString().slice(0,10);}}const offset=(d,n)=>{let p=String(d||'').slice(0,10).split('-').map(Number);if(p.length!==3||!p[0])return '';let x=new Date(Date.UTC(p[0],p[1]-1,p[2]+n));return x.toISOString().slice(0,10)};const seed={};Object.assign(seed,{version:'0.2.1',currentUser:'',editOverrides:[],testDate:ieumKstToday(),testDateManual:false,tab:'home',settings:{simple:false,ai:true,aiConsent:true,frequency:3},users:[],groups:[],contacts:[],posts:[],memories:[],messages:[],invitations:[],logs:[],subscription:{plan:'trial',start:ieumKstToday(),end:offset(ieumKstToday(),90),partner:'',status:'체험 대기'}});
+function ieumSyncTestDate(x){try{if(x&&!x.testDateManual){x.testDate=ieumKstToday();}}catch(e){}return x}let S=load();function load(){try{let x=JSON.parse(localStorage.getItem('ieum-v010'));if(x&&x.version==='0.2.1')return ieumSyncTestDate(x)}catch{}return structuredClone(seed)}function blankState(){return structuredClone(seed)}function loadForAccount(id){try{let x=JSON.parse(localStorage.getItem('inyeon-data-'+id)||'null');if(x&&x.version==='0.2.1'){x.currentUser=id;return ieumSyncTestDate(x)}}catch{}let x=blankState();x.currentUser=id;return x}function save(){localStorage.setItem('inyeon-data-'+(S.currentUser||'unauthenticated'),JSON.stringify(S))}function log(x){S.logs.unshift(`[${S.testDate}] ${x}`);S.logs=S.logs.slice(0,40);save()}const user=id=>S.users.find(x=>x.id===id)||{id,name:'알 수 없음',emoji:'👤'};const contact=id=>S.contacts.find(x=>x.id===id);const group=id=>S.groups.find(x=>x.id===id);const fmt=d=>new Date(d+'T12:00:00').toLocaleDateString('ko-KR',{month:'long',day:'numeric'});const days=(a,b)=>Math.floor((new Date(b)-new Date(a))/86400000);function avatar(id){let u=user(id);return `<div class="avatar">${u.emoji}</div>`}/* ============================================================
    IEUM 계정 인증 (Firebase Authentication · 이메일/비밀번호)
    - 계정은 Firebase Auth(이메일+비밀번호)로만 만들고 로그인한다.
    - 비밀번호는 이 앱이 어디에도 저장하지 않는다(localStorage·Firestore 모두 X).
@@ -2538,7 +2705,7 @@ function kakaoAuthInfo(){
 function handlePendingInvite(){if(!window.pendingInvite)return;let raw=window.pendingInvite;window.pendingInvite=null;try{let x=invitePayload(raw);if(!x||x.id===S.currentUser)return;openModal(`<h2>${esc(x.name)}님의 초대</h2><p>${esc(x.name)}님이 당신과의 인연을 이음에서 이어가고 싶어 해요.</p><div class="banner">${(typeof ieumFsReady==='function'&&ieumFsReady())?'친구가 수락하면 양쪽 기기에 자동으로 친구 추가돼요! 수락 즉시 상대 기기에도 인연과 대화방이 실시간으로 나타납니다.':'이 초대는 브라우저 간 공유용 링크입니다. 친구가 수락하면 이 기기에는 친구가 인연으로 등록됩니다. 상대방 기기와 실시간 동기화하려면 서버가 필요합니다.'}</div><button class="btn" onclick="acceptLinkInvite('${esc(x.id)}','${esc(x.name)}')">친구 추가</button> <button class="btn line" onclick="closeModal()">나중에</button>`)}catch{}}function addFriendToState(st,friendId,friendName,friendEmoji,dateStr){if(!st||!friendId||friendId===st.currentUser)return false;let changed=false;if(!Array.isArray(st.users))st.users=[];if(!Array.isArray(st.contacts))st.contacts=[];if(!Array.isArray(st.messages))st.messages=[];if(!st.users.some(u=>u.id===friendId)){st.users.push({id:friendId,name:friendName||'친구',emoji:friendEmoji||'🧑🏻',role:'친구'});changed=true}let __ec=st.contacts.find(c=>c.id===friendId);if(__ec){if(__ec.linked!==true||__ec.status!=='linked'||__ec['local']===true||!__ec.isInvited){__ec.linked=true;__ec.status='linked';__ec.isInvited=true;delete __ec['local'];if(!__ec.invitedAt)__ec.invitedAt=dateStr;changed=true}}else{let __ll=null;try{if(typeof ieumFindContactByName==='function'){let __fl=ieumFindContactByName(friendName);if(__fl&&__fl.id!==friendId&&(typeof ieumIsLocalPerson==='function'&&ieumIsLocalPerson(__fl)))__ll=__fl}}catch(e){}let __nc={id:friendId,last:dateStr,cycle:30,meet:dateStr,notes:'',interest:'',groupIds:[],linked:true,status:'linked',isInvited:true,invitedAt:dateStr};if(__ll){['lastActivity','lastMenu','lastPlace','lastLocation','lastOccasion','lifeStage','militaryRank','lifeStageAt','notes','contextCount','invitedAt','inviteCode','source'].forEach(function(k){if(__ll[k]!==undefined&&__ll[k]!=='')__nc[k]=__ll[k]});__nc.groupIds=(__ll.groupIds||[]).slice();st.contacts=st.contacts.filter(c=>c!==__ll);st.users=(st.users||[]).filter(u=>!(u&&u.id===__ll.id));(st.groups||[]).forEach(g=>{if(g&&Array.isArray(g.members)){let __had=g.members.indexOf(__ll.id)!==-1;g.members=g.members.filter(x=>x!==__ll.id);if(__had&&g.members.indexOf(friendId)===-1)g.members.push(friendId)}});(st.memories||[]).forEach(function(m){if(m){if(m.user===__ll.id)m.user=friendId;if(m['with']===__ll.id)m['with']=friendId}})}st.contacts.push(__nc);changed=true}if(!st.messages.some(m=>m.with===friendId)){st.messages.push({id:'c_'+friendId,with:friendId,msgs:[]});changed=true}return changed}
 function mirrorMutualToOtherAccount(otherId,me,dateStr){return false}
 function syncMutualContactsForCurrent(){return false}
-function acceptLinkInvite(id,name){if(!id||id===S.currentUser){closeModal();return}let me=user(S.currentUser),selfChanged=addFriendToState(S,id,name,'🧑🏻',S.testDate),otherChanged=mirrorMutualToOtherAccount(id,me,S.testDate);if(selfChanged){save();log(`${name} 초대 수락 · 상호 인연 추가`)}else if(otherChanged){log(`${name}님에게도 상호 인연 반영`)}try{ieumFsAcceptInvite(id,name)}catch(e){}closeModal();render()}function render(){document.getElementById('todayLabel').textContent=fmt(S.testDate)+' · '+new Date(S.testDate+'T12:00:00').toLocaleDateString('ko-KR',{weekday:'long'});let me=user(S.currentUser);document.getElementById('meLabel').textContent=me.name;let _qb=document.getElementById('ieumAuthQuickBtn');if(_qb){let _in=false;try{let _a=ieumAuthInit();if(_a&&_a.currentUser)_in=true}catch(e){}_qb.textContent=_in?'로그아웃':'로그인';}document.getElementById('sideName').textContent=me.name;document.getElementById('nav').innerHTML=NAV.map(([id,n,ic])=>`<button class="${S.tab===id?'active':''}" onclick="go('${id}')"><i>${ic}</i>${n}</button>`).join('');document.getElementById('bottomnav').innerHTML=NAV.map(([id,n,ic])=>`<button class="${S.tab===id?'active':''}" onclick="go('${id}')"><i>${ic}</i>${n}</button>`).join('');let titles={home:'오늘, 인연을 잇다',people:'나의 인연',moments:'우리의 일상',chat:'대화가 이어지는 곳',memories:'함께한 시간'};document.getElementById('title').textContent=titles[S.tab];let ieumDraft=document.getElementById('chatInput')?document.getElementById('chatInput').value:'';let v=document.getElementById('view');v.innerHTML=({home:home,people:people,moments:moments,chat:chat,memories:memories}[S.tab])();applyEditOverrides();if(S.tab==='chat'){let ieumCi=document.getElementById('chatInput');if(ieumCi&&ieumDraft)ieumCi.value=ieumDraft;setTimeout(fillMessages,0)}let et=document.getElementById('editToggle');if(et)et.classList.toggle('active',!!S.editMode);save()}function go(t){S.tab=t;render();if(t==='chat')setTimeout(fillMessages,0)}function recs(){let m=S.testDate.slice(5,7),d=S.testDate.slice(8,10);let special=m==='03'?['u_min']:m==='05'&&d==='08'?['u_mom']:m==='05'&&d==='15'?['u_teacher']:m==='12'?['u_hyun']:[];let due=S.contacts.filter(c=>days(c.last,S.testDate)>=c.cycle).map(c=>c.id);let ids=[...new Set([...special,...due])].filter(id=>S.contacts.some(c=>c.id===id));if(!ids.length&&S.contacts.length)ids=[S.contacts[0].id];return ids.slice(0,4)}function home(){if(!S.contacts.length)return `<div class="grid"><section><div class="card hero"><span class="badge">나만의 인연 공간</span><h2 style="margin-top:12px">첫 인연을 초대해보세요</h2><p class="why">친구가 가입 링크를 수락하면 이음에서 함께 이어갈 수 있어요. 아직 친구가 없어도 강아지와 수다를 떨며 오늘 만난 사람과 기억을 남길 수 있어요.</p><div class="actions"><button class="btn" onclick="invites()">친구 초대하기</button><button class="btn soft" onclick="go('people')">인연 공간 만들기</button></div></div></section><section><div class="card"><div class="between"><h2>나의 인연 공간</h2><button class="pill" onclick="go('people')">모두 보기</button></div><div class="smalltxt" style="margin-top:6px">아직 등록된 인연이 없어요. 강아지에게 오늘 이야기를 들려주면 만난 사람을 <strong>초대 전 인연</strong>으로 조용히 적어 둘게요 🐾</div></div></section></div>${ieumPuppyChatSection()}${ieumCheckinSection()}<div class="banner">🔒 게시물과 인연 기록은 선택한 사람에게만 보입니다. 샘플 데이터는 이 브라우저 안에 저장됩니다.</div>`;let ids=recs();let id=ids[0],c=contact(id),u=user(id),reason=S.testDate.slice(5,7)==='03'?'대학교 입학 시즌이에요. 함께 새내기 시절을 보냈던 친구에게 연락해보면 어떨까요?':id==='u_mom'?`엄마에게 마지막으로 연락한 지 ${days(c.last,S.testDate)}일이 지났어요.`:`마지막 연락 후 ${days(c.last,S.testDate)}일이 지났어요. ${c.interest} 이야기를 꺼내보세요.`;return `<div class="grid"><section><div class="card hero"><div class="between"><div><span class="badge">오늘의 인연</span><h2 style="margin-top:10px">강아지가 조용히 물고 온 인연</h2><div class="tiny" style="margin-top:4px">까먹을까 봐, 살며시 물고 왔어요</div></div><span class="homepup">${ieumPupSvg(64)}</span></div><div class="recommend">${avatar(id)}<div><strong>${u.name}</strong><div class="tiny">${c.groupIds.map(x=>group(x)?.name).filter(Boolean).join(' · ')}</div></div></div><p class="why">${reason}</p><div class="smalltxt">마지막 연락 ${fmt(c.last)} · 함께한 추억 ${S.memories.filter(m=>m.user===id).length}개</div><div class="actions"><button class="btn" onclick="openChat('${id}')">메시지 보내기</button><button class="btn soft" onclick="call('${id}')">전화하기</button><button class="btn line small" onclick="contactDone('${id}')">연락 완료</button><button class="btn line small" onclick="log('${u.name} 추천을 나중으로 미룸');this.closest('.card').style.opacity='.5'">나중에</button></div></div></section><section><div class="card"><div class="between"><h2>나의 인연 공간</h2><button class="pill" onclick="go('people')">모두 보기</button></div><div class="spaces">${S.groups.slice(0,6).map(g=>`<div class="space" onclick="groupView('${g.id}')"><span class="emoji">${g.emoji}</span><strong>${g.name}</strong><div class="tiny">${g.members.length}명의 인연</div></div>`).join('')}</div></div></section></div>${ieumReminderSection()}${ieumPuppyChatSection()}${ieumCheckinSection()}<section class="section"><div class="between"><h2>인연들의 오늘</h2><button class="pill" onclick="go('moments')">일상 더 보기 →</button></div><div class="feed">${S.posts.slice(0,3).map(postCard).join('')}</div></section><div class="banner">🔒 게시물과 인연 기록은 선택한 사람에게만 보입니다. 샘플 데이터는 이 브라우저 안에 저장됩니다.</div>`}function toggleEditMode(){S.editMode=!S.editMode;document.body.classList.toggle('editing',S.editMode);let b=document.getElementById('editToggle');if(b){b.textContent=S.editMode?'✕ 편집 종료':'✎ 편집 모드';b.classList.toggle('active',S.editMode)}if(S.editMode)showEditPanel();else{document.getElementById('editroot').innerHTML='';document.querySelectorAll('.editmark').forEach(x=>x.classList.remove('editmark'))}}
+function acceptLinkInvite(id,name){if(!id||id===S.currentUser){closeModal();return}let me=user(S.currentUser),selfChanged=addFriendToState(S,id,name,'🧑🏻',S.testDate),otherChanged=mirrorMutualToOtherAccount(id,me,S.testDate);if(selfChanged){save();log(`${name} 초대 수락 · 상호 인연 추가`)}else if(otherChanged){log(`${name}님에게도 상호 인연 반영`)}try{ieumFsAcceptInvite(id,name)}catch(e){}closeModal();render()}function render(){try{if(S&&!S.testDateManual)S.testDate=ieumKstToday();}catch(e){}document.getElementById('todayLabel').textContent=fmt(S.testDate)+' · '+new Date(S.testDate+'T12:00:00').toLocaleDateString('ko-KR',{weekday:'long'});let me=user(S.currentUser);document.getElementById('meLabel').textContent=me.name;let _qb=document.getElementById('ieumAuthQuickBtn');if(_qb){let _in=false;try{let _a=ieumAuthInit();if(_a&&_a.currentUser)_in=true}catch(e){}_qb.textContent=_in?'로그아웃':'로그인';}document.getElementById('sideName').textContent=me.name;document.getElementById('nav').innerHTML=NAV.map(([id,n,ic])=>`<button class="${S.tab===id?'active':''}" onclick="go('${id}')"><i>${ic}</i>${n}</button>`).join('');document.getElementById('bottomnav').innerHTML=NAV.map(([id,n,ic])=>`<button class="${S.tab===id?'active':''}" onclick="go('${id}')"><i>${ic}</i>${n}</button>`).join('');let titles={home:'오늘, 인연을 잇다',people:'나의 인연',moments:'우리의 일상',chat:'대화가 이어지는 곳',memories:'함께한 시간'};document.getElementById('title').textContent=titles[S.tab];let ieumDraft=document.getElementById('chatInput')?document.getElementById('chatInput').value:'';let v=document.getElementById('view');v.innerHTML=({home:home,people:people,moments:moments,chat:chat,memories:memories}[S.tab])();applyEditOverrides();if(S.tab==='chat'){let ieumCi=document.getElementById('chatInput');if(ieumCi&&ieumDraft)ieumCi.value=ieumDraft;setTimeout(fillMessages,0)}let et=document.getElementById('editToggle');if(et)et.classList.toggle('active',!!S.editMode);save()}function go(t){S.tab=t;render();if(t==='chat')setTimeout(fillMessages,0)}function recs(){let m=S.testDate.slice(5,7),d=S.testDate.slice(8,10);let special=m==='03'?['u_min']:m==='05'&&d==='08'?['u_mom']:m==='05'&&d==='15'?['u_teacher']:m==='12'?['u_hyun']:[];let due=S.contacts.filter(c=>days(c.last,S.testDate)>=c.cycle).map(c=>c.id);let ids=[...new Set([...special,...due])].filter(id=>S.contacts.some(c=>c.id===id));if(!ids.length&&S.contacts.length)ids=[S.contacts[0].id];return ids.slice(0,4)}function home(){if(!S.contacts.length)return `<div class="grid"><section><div class="card hero"><span class="badge">나만의 인연 공간</span><h2 style="margin-top:12px">첫 인연을 초대해보세요</h2><p class="why">친구가 가입 링크를 수락하면 이음에서 함께 이어갈 수 있어요. 아직 친구가 없어도 강아지와 수다를 떨며 오늘 만난 사람과 기억을 남길 수 있어요.</p><div class="actions"><button class="btn" onclick="invites()">친구 초대하기</button><button class="btn soft" onclick="go('people')">인연 공간 만들기</button></div></div></section><section><div class="card"><div class="between"><h2>나의 인연 공간</h2><button class="pill" onclick="go('people')">모두 보기</button></div><div class="smalltxt" style="margin-top:6px">아직 등록된 인연이 없어요. 강아지에게 오늘 이야기를 들려주면 만난 사람을 <strong>초대 전 인연</strong>으로 조용히 적어 둘게요 🐾</div></div></section></div>${ieumPuppyChatSection()}${ieumCheckinSection()}<div class="banner">🔒 게시물과 인연 기록은 선택한 사람에게만 보입니다. 샘플 데이터는 이 브라우저 안에 저장됩니다.</div>`;let ids=recs();let id=ids[0],c=contact(id),u=user(id),reason=S.testDate.slice(5,7)==='03'?'대학교 입학 시즌이에요. 함께 새내기 시절을 보냈던 친구에게 연락해보면 어떨까요?':id==='u_mom'?`엄마에게 마지막으로 연락한 지 ${days(c.last,S.testDate)}일이 지났어요.`:`마지막 연락 후 ${days(c.last,S.testDate)}일이 지났어요. ${c.interest} 이야기를 꺼내보세요.`;return `<div class="grid"><section><div class="card hero"><div class="between"><div><span class="badge">오늘의 인연</span><h2 style="margin-top:10px">강아지가 조용히 물고 온 인연</h2><div class="tiny" style="margin-top:4px">까먹을까 봐, 살며시 물고 왔어요</div></div><span class="homepup">${ieumPupSvg(64)}</span></div><div class="recommend">${avatar(id)}<div><strong>${u.name}</strong><div class="tiny">${c.groupIds.map(x=>group(x)?.name).filter(Boolean).join(' · ')}</div></div></div><p class="why">${reason}</p><div class="smalltxt">마지막 연락 ${fmt(c.last)} · 함께한 추억 ${S.memories.filter(m=>m.user===id).length}개</div><div class="actions"><button class="btn" onclick="openChat('${id}')">메시지 보내기</button><button class="btn soft" onclick="call('${id}')">전화하기</button><button class="btn line small" onclick="contactDone('${id}')">연락 완료</button><button class="btn line small" onclick="log('${u.name} 추천을 나중으로 미룸');this.closest('.card').style.opacity='.5'">나중에</button></div></div></section><section><div class="card"><div class="between"><h2>나의 인연 공간</h2><button class="pill" onclick="go('people')">모두 보기</button></div><div class="spaces">${S.groups.slice(0,6).map(g=>`<div class="space" onclick="groupView('${g.id}')"><span class="emoji">${g.emoji}</span><strong>${g.name}</strong><div class="tiny">${g.members.length}명의 인연</div></div>`).join('')}</div></div></section></div>${ieumReminderSection()}${ieumPuppyChatSection()}${ieumCheckinSection()}<section class="section"><div class="between"><h2>인연들의 오늘</h2><button class="pill" onclick="go('moments')">일상 더 보기 →</button></div><div class="feed">${S.posts.slice(0,3).map(postCard).join('')}</div></section><div class="banner">🔒 게시물과 인연 기록은 선택한 사람에게만 보입니다. 샘플 데이터는 이 브라우저 안에 저장됩니다.</div>`}function toggleEditMode(){S.editMode=!S.editMode;document.body.classList.toggle('editing',S.editMode);let b=document.getElementById('editToggle');if(b){b.textContent=S.editMode?'✕ 편집 종료':'✎ 편집 모드';b.classList.toggle('active',S.editMode)}if(S.editMode)showEditPanel();else{document.getElementById('editroot').innerHTML='';document.querySelectorAll('.editmark').forEach(x=>x.classList.remove('editmark'))}}
 function showEditPanel(){document.getElementById('editroot').innerHTML=`<div class="editpanel"><div class="between"><h2>화면 편집</h2><button class="close" onclick="toggleEditMode()">×</button></div><div class="smalltxt">현재 화면: ${({home:'오늘',people:'인연',moments:'일상',chat:'채팅',memories:'추억'})[S.tab]}</div><div class="editselected">${S.selectedEdit?`선택 요소: ${esc(S.selectedEdit.label)}`:'화면에서 수정할 카드, 버튼 또는 텍스트를 눌러 선택하세요.'}</div><textarea id="editCommand" placeholder="선택 요소 수정 명령\n예: 글자 크기 18px\n예: 배경색 #E7EEE6\n예: 문구: 오늘의 인연\n예: 숨기기"></textarea><div class="actions"><button class="btn soft small" onclick="runSelectedControl()" ${S.selectedEdit?'':'disabled'}>선택 요소 기능 실행</button></div><div class="actions"><button class="btn" onclick="applyEditCommand()" ${S.selectedEdit?'':'disabled'}>선택 요소에 적용</button><button class="btn line" onclick="resetSelectedEdit()" ${S.selectedEdit?'':'disabled'}>선택 요소 초기화</button></div><div class="actions"><button class="btn line small" onclick="selectParentCell()">상위 영역 선택</button><button class="btn line small" onclick="resetScreenEdits()">이 화면 편집 초기화</button></div><div class="edithelp">지원 명령: 문구: 내용 · 배경색 #HEX · 글자색 #HEX · 글자 크기 18px · 여백 16px · 모서리 18px · 숨기기 · 표시. 화면 내 요소 편집은 이 계정에 저장됩니다.</div></div>`}
 function editRoot(el){for(let id of ['view','modalroot','adminroot','authroot']){let root=document.getElementById(id);if(root&&(root===el||root.contains(el)))return '#'+id}let app=document.querySelector('.app');if(app&&(app===el||app.contains(el)))return '.app';return null}
 function editPath(el){let root=editRoot(el);if(!root)return null;let stop=root==='.app'?document.querySelector('.app'):document.getElementById(root.slice(1)),a=[],n=el;while(n&&n!==stop){let tag=n.tagName.toLowerCase(),idx=1,p=n;while((p=p.previousElementSibling))if(p.tagName===n.tagName)idx++;a.unshift(`${tag}:nth-of-type(${idx})`);n=n.parentElement}return root+(a.length?' > '+a.join(' > '):'')}
@@ -2551,12 +2718,12 @@ function runSelectedControl(){if(!S.selectedEdit)return;let el;try{el=document.q
 function applyEditCommand(){if(!S.selectedEdit)return;let command=document.getElementById('editCommand').value.trim(),o=S.editOverrides.find(x=>x.tab===S.selectedEdit.tab&&x.selector===S.selectedEdit.selector)||{tab:S.selectedEdit.tab,selector:S.selectedEdit.selector,label:S.selectedEdit.label};let m;if(/^(숨기기|이 요소 숨겨|감춰)$/i.test(command))o.hidden=true;else if(/^(표시|다시 표시|복구)$/i.test(command))o.hidden=false;else if((m=command.match(/^(?:문구|텍스트|내용)\s*[:：]\s*(.+)$/))){o.text=m[1]}else if((m=command.match(/^배경색\s*[:：]?\s*(#[0-9a-f]{3,8}|[a-z]+)$/i)))o.background=m[1];else if((m=command.match(/^(?:글자색|텍스트 색)\s*[:：]?\s*(#[0-9a-f]{3,8}|[a-z]+)$/i)))o.color=m[1];else if((m=command.match(/^글자 크기\s*[:：]?\s*(\d+(?:\.\d+)?)\s*(?:px)?$/i)))o.fontSize=`${m[1]}px`;else if((m=command.match(/^여백\s*[:：]?\s*(\d+(?:\.\d+)?)\s*(?:px)?$/i)))o.padding=`${m[1]}px`;else if((m=command.match(/^(?:모서리|둥글기)\s*[:：]?\s*(\d+(?:\.\d+)?)\s*(?:px)?$/i)))o.radius=`${m[1]}px`;else{alert('명령을 이해하지 못했어요. 편집 패널의 지원 명령 예시를 사용해주세요.');return}let i=S.editOverrides.findIndex(x=>x.tab===o.tab&&x.selector===o.selector);if(i<0)S.editOverrides.push(o);else S.editOverrides[i]=o;save();render();showEditPanel()}
 function resetSelectedEdit(){if(!S.selectedEdit)return;S.editOverrides=S.editOverrides.filter(x=>!(x.tab===S.selectedEdit.tab&&x.selector===S.selectedEdit.selector));save();render();S.selectedEdit=null;showEditPanel()}
 function resetScreenEdits(){if(!confirm('현재 화면에 적용한 편집 내용을 모두 초기화할까요?'))return;S.editOverrides=S.editOverrides.filter(x=>x.tab!==S.tab);S.selectedEdit=null;save();render();showEditPanel()}
-function postCard(p){let u=user(p.user),g=group(p.groupId);return `<article class="post"><img src="${p.img||'https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?w=700'}" alt="일상 사진"><div class="postbody"><div class="between"><strong>${u.name}</strong><span class="tiny">${fmt(p.date)}</span></div><div class="tiny">${g?.emoji||''} ${g?.name||'나만 보기'}</div><p>${esc(p.text)}</p><div class="between"><button class="pill" onclick="like('${p.id}')">♡ ${p.likes||0}</button><button class="pill" onclick="comment('${p.id}')">댓글 ${p.comments?.length||0}</button></div></div></article>`}function people(){let __lc=S.contacts.filter(c=>!ieumIsLocalPerson(c)).length,__pc=S.contacts.filter(c=>ieumIsLocalPerson(c)).length;return `<div class="between"><div class="smalltxt" style="line-height:1.9">연락과 추억을 이어가는 나만의 공간 · <span style="white-space:nowrap"><span class="badge linked">친구 연결됨</span> <strong>${__lc}</strong></span> · <span style="white-space:nowrap"><span class="badge local">초대 전 인연</span> <strong>${__pc}</strong></span></div><div class="actions" style="margin-top:0;justify-content:flex-end"><button class="btn soft" onclick="invites()">친구 초대</button><button class="btn soft" onclick="newGroup()">＋ 그룹 만들기</button><button class="btn soft" onclick="kakaoContacts()">🟡 연락처 가져오기</button><button class="btn" onclick="addContact()">＋ 인연 추가</button></div></div><div class="tabs"><button class="on" onclick="peopleFilter('all',this)">전체</button>${S.groups.map(g=>`<button onclick="peopleFilter('${g.id}',this)">${g.emoji} ${g.name}</button>`).join('')}<button onclick="showMap()">인연 지도</button></div><div class="list" id="peoplelist">${S.contacts.length?contactRows():'<div class=\"card\">아직 연결된 인연이 없어요. 친구를 초대하거나 인연을 직접 추가해보세요.</div>'}</div>`}function contactRows(filter='all'){return S.contacts.filter(c=>filter==='all'||c.groupIds.includes(filter)).map(c=>{let u=user(c.id),gap=daysSince(c.last,S.testDate);if(gap===null)gap=0;if(ieumIsLocalPerson(c)){let ctx=ieumLocalContextLine(c);let bits=[];if(ctx)bits.push(ctx);if(c.last)bits.push('최근 '+fmt(c.last));if(c.notes)bits.push(String(c.notes).slice(0,42));let sub=bits.join(' · ')||'강아지·채팅에서 조용히 기억해 둔 인연';let invited=c.isInvited?' · 초대 준비됨':'';return `<div class="person localPerson" onclick="detail('${c.id}')">${avatar(c.id)}<div class="personmain"><strong>${esc(u.name)}</strong><div class="personCtx">${esc(sub+invited)}</div></div><div class="personBadges"><span class="badge local">초대 전 인연</span><button type="button" class="inviteMiniBtn" onclick="event.stopPropagation();ieumInvitePerson('${c.id}')">📨 초대장 보내기</button></div></div>`}let r=ieumContactReminder(c,S.testDate);let cyc=(c.cycle>0?' · '+ieumCycleLabel(c.cycle)+' 주기':'');let gapTxt=gap===0?'오늘':gap+'일 전';let badgeTxt='알림 없음',badgeCls='';if(r&&r.kind==='far'){badgeTxt='편지 대기';badgeCls=' far'}else if(c.cycle>0&&gap>=c.cycle){badgeTxt='연락 추천'}else if(c.cycle>0){badgeTxt='다음 '+Math.max(0,c.cycle-gap)+'일'}let ctx2=ieumLocalContextLine(c);return `<div class="person" onclick="detail('${c.id}')">${avatar(c.id)}<div class="personmain"><strong>${u.name}</strong><div class="tiny">${c.groupIds.map(x=>group(x)?.name).filter(Boolean).join(' · ')} · 마지막 연락 ${gapTxt}${cyc}${ctx2?' · '+esc(ctx2):''}</div></div><div class="personBadges"><span class="badge${badgeCls}">${badgeTxt}</span><span class="badge linked">친구 연결됨</span></div></div>`}).join('')}
-function peopleFilter(f,b){document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('on'));b.classList.add('on');document.getElementById('peoplelist').innerHTML=contactRows(f)}function showMap(){let pos=[[50,49],[25,20],[76,20],[80,50],[75,79],[24,79],[18,49]];openModal(`<h2>나의 인연 지도</h2><div class="smalltxt">관계별 공간을 따라 인연을 둘러보세요.</div><div class="map">${`<div class="node me" style="left:50%;top:50%"><div class="avatar">🙂</div><span>나</span></div>`+S.contacts.map((c,i)=>`<div class="node" style="left:${pos[i%pos.length][0]}%;top:${pos[i%pos.length][1]}%" onclick="detail('${c.id}')">${avatar(c.id)}<span>${user(c.id).name}</span></div>`).join('')}</div><div class="actions"><button class="btn line" onclick="this.closest('.modalback').remove();go('people')">목록 보기</button></div>`)}function detail(id){let c=contact(id),u=user(id);if(!c){alert('아직 가입하지 않은 친구예요.');return}if(typeof ieumIsLocalPerson==='function'&&ieumIsLocalPerson(c)){ieumLocalDetail(id);return}let gap=daysSince(c.last,S.testDate);if(gap===null)gap=0;let rem=ieumContactReminder(c,S.testDate);let remBadge=(rem&&rem.kind!=='none')?`<div class="reminderBadges" style="margin-top:6px"><span class="reminderBadge ${rem.kind}">${esc(rem.badge)}</span>${rem.status?`<span class="reminderStatus">${esc(rem.status)}</span>`:''}</div>`:'';openModal(`<div class="between">${avatar(id)}<button class="close" onclick="closeModal()">×</button></div><h2>${u.name}</h2><div class="smalltxt">마지막 연락 ${fmt(c.last)} · <strong style="color:#2f5d46">${gap===0?'오늘 연락':'연락한 지 '+gap+'일'}</strong> · 마지막 만남 ${fmt(c.meet)}</div>${remBadge}<h3>소속 그룹</h3><div class="actions">${S.groups.map(g=>`<button class="pill" onclick="toggleGroup('${id}','${g.id}')">${c.groupIds.includes(g.id)?'✓ ':''}${g.emoji} ${g.name}</button>`).join('')}<button class="pill" onclick="newGroup()">＋ 그룹 만들기</button></div><h3>연락 주기 <span class="tiny" style="font-weight:400">${c.cycle>0?ieumCycleLabel(c.cycle)+'('+c.cycle+'일)마다':'주기 알림 없음'}</span></h3>${ieumReminderChips(id)}<div class="actions"><button class="btn soft small" onclick="ieumContactDoneToday('${id}')">오늘 연락했어요</button></div><div class="actions"><input class="input" id="noteEdit" value="${esc(c.notes)}" placeholder="나만 보는 메모"><button class="btn small" onclick="saveNote('${id}')">메모 저장</button></div><h3>함께한 추억</h3>${S.memories.filter(m=>m.user===id).map(m=>`<div class="memory"><strong>${esc(m.title)}</strong><div class="tiny">${fmt(m.date)}</div><div>${esc(m.text)}</div></div>`).join('')||'<div class="smalltxt">아직 저장된 추억이 없어요.</div>'}<div class="actions"><button class="btn" onclick="openChat('${id}')">메시지 보내기</button><button class="btn soft" onclick="contactDone('${id}');closeModal()">연락 완료</button></div>`)}function toggleGroup(id,gid){let c=contact(id),g=group(gid);if(!c.groupIds.includes(gid)){c.groupIds.push(gid);if(!g.members.includes(id))g.members.push(id)}else{c.groupIds=c.groupIds.filter(x=>x!==gid);g.members=g.members.filter(x=>x!==id)}save();detail(id);render()}function setCycle(id,v){let c=contact(id);if(!c)return;if(v==='custom'){let n=prompt('몇 일마다 연락 알림을 받을까요?',c.cycle);if(n===null)return;v=Math.max(1,Number(n)||30)}c.cycle=Number(v)||0;save();try{ieumPushContactPrefs()}catch(e){}log(`${user(id).name} 연락 주기를 ${c.cycle}일로 설정`);try{if(document.querySelector('#modalroot .modal'))detail(id)}catch(e){}}function saveNote(id){let __nt=document.getElementById('noteEdit').value;contact(id).notes=__nt;save();try{ieumAbsorbContext('people',__nt,id)}catch(e){}try{ieumPushContactPrefs()}catch(e){}log(`${user(id).name} 개인 메모 저장`);try{ieumUpdateTopicBar()}catch(e){}alert('저장했어요.')}function kakaoContacts(){openModal(`<h2>카카오톡 연락처 연계</h2><div class="banner">카카오톡 친구 목록을 직접 불러오려면 카카오 로그인, 친구 목록 동의 항목 및 카카오 권한 설정이 필요합니다. 현재 시제품은 계정에 연결하지 않으며, 사용자가 내보낸 연락처 파일을 이 기기 안에서 가져옵니다.</div><div class="card"><strong>연락처 파일 가져오기</strong><p class="smalltxt">휴대폰 주소록에서 내보낸 .vcf 또는 이름, 전화번호가 있는 .csv 파일을 선택하세요. 파일은 업로드되지 않고 브라우저 안에서만 처리됩니다.</p><input class="input" type="file" accept=".vcf,.vcard,.csv,text/vcard,text/csv" onchange="previewContacts(this)"><div id="contactPreview"></div></div><div class="actions"><button class="btn line" onclick="shareKakaoInvite()">카카오톡으로 이음 초대 공유</button></div><div class="smalltxt">${ieumKakaoInit().ready?'카카오톡 공유 창(Kakao.Share)을 엽니다. 창에서 대화방을 골라 보내세요. 창을 열지 못하면 휴대폰 공유 메뉴나 클립보드 복사로 이어집니다.':'공유 버튼은 휴대폰 공유 메뉴를 열며, 실제 카카오톡 전송은 사용자가 앱에서 확인해야 합니다.'}</div>`)}
+function postCard(p){let u=user(p.user),g=group(p.groupId);return `<article class="post"><img src="${p.img||'https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?w=700'}" alt="일상 사진"><div class="postbody"><div class="between"><strong>${u.name}</strong><span class="tiny">${fmt(p.date)}</span></div><div class="tiny">${g?.emoji||''} ${g?.name||'나만 보기'}</div><p>${esc(p.text)}</p><div class="between"><button class="pill" onclick="like('${p.id}')">♡ ${p.likes||0}</button><button class="pill" onclick="comment('${p.id}')">댓글 ${p.comments?.length||0}</button></div></div></article>`}function people(){let __lc=S.contacts.filter(c=>!ieumIsLocalPerson(c)).length,__pc=S.contacts.filter(c=>ieumIsLocalPerson(c)).length;return `<div class="between"><div class="smalltxt" style="line-height:1.9">연락과 추억을 이어가는 나만의 공간 · <span style="white-space:nowrap"><span class="badge linked">친구 연결됨</span> <strong>${__lc}</strong></span> · <span style="white-space:nowrap"><span class="badge local">초대 전 인연</span> <strong>${__pc}</strong></span></div><div class="actions" style="margin-top:0;justify-content:flex-end"><button class="btn soft" onclick="invites()">친구 초대</button><button class="btn soft" onclick="newGroup()">＋ 그룹 만들기</button><button class="btn soft" onclick="kakaoContacts()">🟡 연락처 가져오기</button><button class="btn" onclick="addContact()">＋ 인연 추가</button></div></div><div class="tabs"><button class="on" onclick="peopleFilter('all',this)">전체</button>${S.groups.map(g=>`<button onclick="peopleFilter('${g.id}',this)">${g.emoji} ${g.name}</button>`).join('')}<button onclick="showMap()">인연 지도</button></div><div class="list" id="peoplelist">${S.contacts.length?contactRows():'<div class=\"card\">아직 연결된 인연이 없어요. 친구를 초대하거나 인연을 직접 추가해보세요.</div>'}</div>`}function contactRows(filter='all'){return S.contacts.filter(c=>filter==='all'||c.groupIds.includes(filter)).map(c=>{let u=user(c.id),gap=daysSince(c.last,S.testDate);if(gap===null)gap=0;if(ieumIsLocalPerson(c)){let ctx=ieumLocalContextLine(c);let bits=[];if(ctx)bits.push(ctx);if(c.lastEventTiming==='future'){bits.push('예정 '+ieumEventDayText(c.lastDate,c.lastDateLabel,'future',c.lastDateApprox===true).replace(' (예정)',''));}else if(c.lastEventTiming==='unknown'){bits.push('날짜 미정');}else if(c.last)bits.push('최근 '+fmt(c.last));if(c.notes)bits.push(String(c.notes).slice(0,42));let sub=bits.join(' · ')||'강아지·채팅에서 조용히 기억해 둔 인연';let invited=c.isInvited?' · 초대 준비됨':'';return `<div class="person localPerson" onclick="detail('${c.id}')">${avatar(c.id)}<div class="personmain"><strong>${esc(u.name)}</strong><div class="personCtx">${esc(sub+invited)}</div></div><div class="personBadges"><span class="badge local">초대 전 인연</span><button type="button" class="inviteMiniBtn" onclick="event.stopPropagation();ieumInvitePerson('${c.id}')">📨 초대장 보내기</button></div></div>`}let r=ieumContactReminder(c,S.testDate);let cyc=(c.cycle>0?' · '+ieumCycleLabel(c.cycle)+' 주기':'');let gapTxt=gap===0?'오늘':gap+'일 전';let badgeTxt='알림 없음',badgeCls='';if(r&&r.kind==='far'){badgeTxt='편지 대기';badgeCls=' far'}else if(c.cycle>0&&gap>=c.cycle){badgeTxt='연락 추천'}else if(c.cycle>0){badgeTxt='다음 '+Math.max(0,c.cycle-gap)+'일'}let ctx2=ieumLocalContextLine(c);return `<div class="person" onclick="detail('${c.id}')">${avatar(c.id)}<div class="personmain"><strong>${u.name}</strong><div class="tiny">${c.groupIds.map(x=>group(x)?.name).filter(Boolean).join(' · ')} · 마지막 연락 ${gapTxt}${cyc}${ctx2?' · '+esc(ctx2):''}</div></div><div class="personBadges"><span class="badge${badgeCls}">${badgeTxt}</span><span class="badge linked">친구 연결됨</span></div></div>`}).join('')}
+function peopleFilter(f,b){document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('on'));b.classList.add('on');document.getElementById('peoplelist').innerHTML=contactRows(f)}function showMap(){let pos=[[50,49],[25,20],[76,20],[80,50],[75,79],[24,79],[18,49]];openModal(`<h2>나의 인연 지도</h2><div class="smalltxt">관계별 공간을 따라 인연을 둘러보세요.</div><div class="map">${`<div class="node me" style="left:50%;top:50%"><div class="avatar">🙂</div><span>나</span></div>`+S.contacts.map((c,i)=>`<div class="node" style="left:${pos[i%pos.length][0]}%;top:${pos[i%pos.length][1]}%" onclick="detail('${c.id}')">${avatar(c.id)}<span>${user(c.id).name}</span></div>`).join('')}</div><div class="actions"><button class="btn line" onclick="this.closest('.modalback').remove();go('people')">목록 보기</button></div>`)}function detail(id){let c=contact(id),u=user(id);if(!c){alert('아직 가입하지 않은 친구예요.');return}if(typeof ieumIsLocalPerson==='function'&&ieumIsLocalPerson(c)){ieumLocalDetail(id);return}let gap=daysSince(c.last,S.testDate);if(gap===null)gap=0;let rem=ieumContactReminder(c,S.testDate);let remBadge=(rem&&rem.kind!=='none')?`<div class="reminderBadges" style="margin-top:6px"><span class="reminderBadge ${rem.kind}">${esc(rem.badge)}</span>${rem.status?`<span class="reminderStatus">${esc(rem.status)}</span>`:''}</div>`:'';openModal(`<div class="between">${avatar(id)}<button class="close" onclick="closeModal()">×</button></div><h2>${u.name}</h2><div class="smalltxt">마지막 연락 ${fmt(c.last)} · <strong style="color:#2f5d46">${gap===0?'오늘 연락':'연락한 지 '+gap+'일'}</strong> · 마지막 만남 ${fmt(c.meet)}</div>${remBadge}<h3>소속 그룹</h3><div class="actions">${S.groups.map(g=>`<button class="pill" onclick="toggleGroup('${id}','${g.id}')">${c.groupIds.includes(g.id)?'✓ ':''}${g.emoji} ${g.name}</button>`).join('')}<button class="pill" onclick="newGroup()">＋ 그룹 만들기</button></div><h3>연락 주기 <span class="tiny" style="font-weight:400">${c.cycle>0?ieumCycleLabel(c.cycle)+'('+c.cycle+'일)마다':'주기 알림 없음'}</span></h3>${ieumReminderChips(id)}<div class="actions"><button class="btn soft small" onclick="ieumContactDoneToday('${id}')">오늘 연락했어요</button></div><div class="actions"><input class="input" id="noteEdit" value="${esc(c.notes)}" placeholder="나만 보는 메모"><button class="btn small" onclick="saveNote('${id}')">메모 저장</button></div><h3>함께한 추억</h3>${S.memories.filter(m=>m.user===id).map(m=>`<div class="memory"><strong>${esc(m.title)}</strong><div class="tiny">${esc(ieumMemoryDateText(m))}</div><div>${esc(m.text)}</div></div>`).join('')||'<div class="smalltxt">아직 저장된 추억이 없어요.</div>'}<div class="actions"><button class="btn" onclick="openChat('${id}')">메시지 보내기</button><button class="btn soft" onclick="contactDone('${id}');closeModal()">연락 완료</button></div>`)}function toggleGroup(id,gid){let c=contact(id),g=group(gid);if(!c.groupIds.includes(gid)){c.groupIds.push(gid);if(!g.members.includes(id))g.members.push(id)}else{c.groupIds=c.groupIds.filter(x=>x!==gid);g.members=g.members.filter(x=>x!==id)}save();detail(id);render()}function setCycle(id,v){let c=contact(id);if(!c)return;if(v==='custom'){let n=prompt('몇 일마다 연락 알림을 받을까요?',c.cycle);if(n===null)return;v=Math.max(1,Number(n)||30)}c.cycle=Number(v)||0;save();try{ieumPushContactPrefs()}catch(e){}log(`${user(id).name} 연락 주기를 ${c.cycle}일로 설정`);try{if(document.querySelector('#modalroot .modal'))detail(id)}catch(e){}}function saveNote(id){let __nt=document.getElementById('noteEdit').value;contact(id).notes=__nt;save();try{ieumAbsorbContext('people',__nt,id)}catch(e){}try{ieumPushContactPrefs()}catch(e){}log(`${user(id).name} 개인 메모 저장`);try{ieumUpdateTopicBar()}catch(e){}alert('저장했어요.')}function kakaoContacts(){openModal(`<h2>카카오톡 연락처 연계</h2><div class="banner">카카오톡 친구 목록을 직접 불러오려면 카카오 로그인, 친구 목록 동의 항목 및 카카오 권한 설정이 필요합니다. 현재 시제품은 계정에 연결하지 않으며, 사용자가 내보낸 연락처 파일을 이 기기 안에서 가져옵니다.</div><div class="card"><strong>연락처 파일 가져오기</strong><p class="smalltxt">휴대폰 주소록에서 내보낸 .vcf 또는 이름, 전화번호가 있는 .csv 파일을 선택하세요. 파일은 업로드되지 않고 브라우저 안에서만 처리됩니다.</p><input class="input" type="file" accept=".vcf,.vcard,.csv,text/vcard,text/csv" onchange="previewContacts(this)"><div id="contactPreview"></div></div><div class="actions"><button class="btn line" onclick="shareKakaoInvite()">카카오톡으로 이음 초대 공유</button></div><div class="smalltxt">${ieumKakaoInit().ready?'카카오톡 공유 창(Kakao.Share)을 엽니다. 창에서 대화방을 골라 보내세요. 창을 열지 못하면 휴대폰 공유 메뉴나 클립보드 복사로 이어집니다.':'공유 버튼은 휴대폰 공유 메뉴를 열며, 실제 카카오톡 전송은 사용자가 앱에서 확인해야 합니다.'}</div>`)}
 function previewContacts(input){let f=input.files[0];if(!f)return;let rd=new FileReader;rd.onload=()=>{let txt=String(rd.result||''),arr=[];if(/\.vcf|vcard/i.test(f.name)){let blocks=txt.split(/BEGIN:VCARD/i).slice(1);arr=blocks.map(b=>({name:(b.match(/(?:^|\n)FN(?:;[^:]*)?:(.*)/i)||[])[1]?.trim(),phone:(b.match(/(?:^|\n)TEL(?:;[^:]*)?:(.*)/i)||[])[1]?.trim()})).filter(x=>x.name)}else{let lines=txt.split(/\r?\n/).filter(Boolean),head=lines.shift().split(',').map(x=>x.replace(/^"|"$/g,'').trim().toLowerCase()),ni=head.findIndex(x=>/name|이름|성명/.test(x)),pi=head.findIndex(x=>/phone|tel|전화|연락처/.test(x));arr=lines.map(l=>{let c=l.split(',').map(x=>x.replace(/^"|"$/g,'').trim());return {name:c[ni<0?0:ni],phone:c[pi<0?1:pi]}}).filter(x=>x.name)};window.ieumImportRows=arr;document.getElementById('contactPreview').innerHTML=`<div class="smalltxt" style="margin:10px 0">${arr.length}명 확인됨. 추가할 사람을 확인한 뒤 선택한 그룹에 저장하세요.</div><div class="list">${arr.slice(0,50).map((x,i)=>`<label class="person"><input type="checkbox" checked data-import-index="${i}"><strong>${esc(x.name)}</strong><span class="tiny">${esc(x.phone||'')}</span></label>`).join('')}</div><label>추가할 그룹<select class="input" id="importGroup">${S.groups.map(g=>`<option value="${g.id}">${g.emoji} ${g.name}</option>`).join('')}</select></label><button class="btn" onclick="commitImportedContacts()">선택한 연락처 인연으로 추가</button>`};rd.readAsText(f,'UTF-8')}
 function commitImportedContacts(){let ids=[...document.querySelectorAll('[data-import-index]:checked')].map(x=>Number(x.dataset.importIndex)),gid=document.getElementById('importGroup').value,count=0;for(let i of ids){let row=window.ieumImportRows[i],existing=S.users.find(u=>u.name===row.name)||S.users.find(u=>row.phone&&u.phone===row.phone);let u=existing;if(!u){u={id:'u_'+Math.random().toString(36).slice(2,9),name:row.name,emoji:'👤',role:group(gid).name,phone:row.phone||'','local':true};S.users.push(u)}let c=contact(u.id);if(!c){c={id:u.id,last:S.testDate,cycle:30,meet:S.testDate,notes:'',interest:'',groupIds:[],linked:false,status:'local',isInvited:false,'local':true,source:'import'};S.contacts.push(c)}if(!c.groupIds.includes(gid))c.groupIds.push(gid);if(!group(gid).members.includes(u.id))group(gid).members.push(u.id);count++}save();log(`연락처 파일에서 ${count}명 가져오기`);closeModal();render();alert(`${count}명을 이음 인연으로 추가했어요.`)}
 async function shareKakaoInvite(){let message=`${user(S.currentUser).name}님이 당신과의 인연을 오래 이어가고 싶어 합니다. 이음에서 함께 시작해요.`,url=location.href.split('?')[0];if(ieumKakaoShareInvite({title:'이음 초대장',description:message,url}).shared)return;try{if(navigator.share)await navigator.share({title:'이음 초대장',text:message,url});else{await navigator.clipboard?.writeText(message+' '+url);alert('초대 문구와 링크를 복사했어요. 카카오톡 대화방에 붙여넣어 주세요.')}}catch(e){if(e.name!=='AbortError')alert('공유 메뉴를 열지 못했어요. 초대 관리에서 링크를 복사해 주세요.')}}
-function addContact(){if(!S.groups.length){S.groups.push({id:'g_people',name:'소중한 사람들',emoji:'💚',members:[]});save()}openModal(`<h2>새 인연 추가</h2><label>이름<input class="input" id="newName" placeholder="이름"></label><label>관계 그룹<select id="newGroupSel">${S.groups.map(g=>`<option value="${g.id}">${g.name}</option>`).join('')}</select></label><label>연락 주기<select id="newCycle"><option value="7">1주</option><option value="14">2주</option><option value="30" selected>1개월</option><option value="90">3개월</option></select></label><div class="actions"><button class="btn" onclick="createContact()">인연 저장</button></div>`)}function createContact(){let n=document.getElementById('newName').value.trim();if(!n)return alert('이름을 입력해주세요.');let id='u_'+Math.random().toString(36).slice(2,9),gid=document.getElementById('newGroupSel').value;S.users.push({id,name:n,emoji:(typeof ieumPersonEmoji==='function'?ieumPersonEmoji(n):'🧑🏻'),role:group(gid).name,'local':true});S.contacts.push({id,last:S.testDate,cycle:Number(document.getElementById('newCycle').value),meet:S.testDate,notes:'',interest:'',groupIds:[gid],linked:false,status:'local',isInvited:false,'local':true,source:'manual'});group(gid).members.push(id);save();try{ieumPushContactPrefs()}catch(e){}closeModal();render()}function groupView(id){let g=group(id);openModal(`<h2>${g.emoji} ${g.name}</h2><div class="list">${g.members.map(id=>`<div class="person" onclick="detail('${id}')">${avatar(id)}<strong>${user(id).name}</strong></div>`).join('')}</div><div class="actions"><button class="btn" onclick="addToGroup('${id}')">＋ 인연 추가</button><button class="btn line" onclick="renameGroup('${id}')">그룹 이름 수정</button></div>`)}function newGroup(){let n=prompt('새 그룹 이름');if(!n)return;let g={id:'g_'+Math.random().toString(36).slice(2,8),name:n,emoji:'💚',members:[]};S.groups.push(g);save();render();alert('그룹을 만들었어요.')}function addToGroup(gid){let options=S.contacts.map(c=>c.id).join(',');let n=prompt('추가할 인연 이름을 입력하세요:\n'+S.contacts.map(c=>user(c.id).name).join(', '));let c=S.contacts.find(c=>user(c.id).name===n);if(!c)return;toggleGroup(c.id,gid);groupView(gid)}function renameGroup(id){let n=prompt('그룹 이름',group(id).name);if(n){group(id).name=n;save();closeModal();render()}}function moments(){let groups=['all',...S.groups.map(g=>g.id)];let board='';try{board=ieumDailyBoard()}catch(e){console.warn('IEUM daily board',e)}return board+`<section class="section dailyFeedSec"><div class="between"><div><h2 style="margin:0 0 2px">인연들의 오늘</h2><div class="smalltxt">선택한 인연과만 나누는 비공개 일상</div></div><button class="btn" onclick="newPost()">＋ 일상 올리기</button></div><div class="tabs">${groups.map(g=>`<button class="${g==='all'?'on':''}" onclick="filterPosts('${g}',this)">${g==='all'?'전체':group(g).emoji+' '+group(g).name}</button>`).join('')}</div><div class="feed" id="feed">${S.posts.map(postCard).join('')}</div></section>`}function filterPosts(g,b){document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('on'));b.classList.add('on');document.getElementById('feed').innerHTML=S.posts.filter(p=>g==='all'||p.groupId===g).map(postCard).join('')||'<div class="card">이 공간에 아직 게시물이 없어요.</div>'}function newPost(){openModal(`<h2>오늘의 일상</h2><label>사진<input class="input" type="file" id="photoInput" accept="image/*"></label><label>짧은 이야기<textarea id="postText" placeholder="오늘 어떤 하루였나요?"></textarea></label><label>공유할 공간<select id="postGroup">${S.groups.map(g=>`<option value="${g.id}">${g.emoji} ${g.name}</option>`).join('')}<option value="private">나만 보기</option></select></label><div class="actions"><button class="btn" onclick="publish()">공유하기</button></div><div class="smalltxt">사진은 이 브라우저에만 저장되며 선택한 그룹 구성원에게만 표시됩니다.</div>`)}function publish(){let text=document.getElementById('postText').value.trim();if(!text)return alert('이야기를 한 줄 적어주세요.');let p={id:'p_'+Date.now(),user:S.currentUser,groupId:document.getElementById('postGroup').value,text,img:'',date:S.testDate,likes:0,comments:[]};try{let __pa=ieumAbsorbContext('daily',text,'');if(__pa){if(__pa.activity)p.activity=__pa.activity;if(__pa.menu)p.menu=__pa.menu;if(__pa.place)p.place=__pa.place;if(__pa.location)p.location=__pa.location;if(__pa.people&&__pa.people.length)p.people=__pa.people;if(__pa.created.length||__pa.updated.length)try{ieumPushContactPrefs()}catch(e){}}}catch(e){}let f=document.getElementById('photoInput').files[0];let done=()=>{S.posts.unshift(p);save();log('일상 게시물 생성');closeModal();render()};if(f){let rd=new FileReader;rd.onload=()=>{p.img=rd.result;done()};rd.readAsDataURL(f)}else done()}function like(id){let p=S.posts.find(p=>p.id===id);p.likes++;save();render()}function comment(id){let n=prompt('댓글을 입력하세요');if(!n)return;S.posts.find(p=>p.id===id).comments.push({user:S.currentUser,text:n});save();render()}let activeChat='c_min';function chat(){if(!S.messages.length)return `<div class="card"><h2>아직 대화가 없어요</h2><p class="smalltxt">친구를 추가하면 대화를 이어갈 수 있어요.</p><button class="btn" onclick="invites()">친구 초대하기</button></div>`;return `<div class="chatlayout"><div class="card chatlist">${S.messages.map(c=>`<div class="chatrow" onclick="selectChat('${c.id}')">${avatar(c.with)}<div><strong>${user(c.with).name}</strong><div class="tiny">${c.msgs.at(-1)?.[1]||'대화를 시작해보세요'}</div></div></div>`).join('')}</div><div class="card chatbox"><div class="between"><strong id="chatName">${user(S.messages.find(x=>x.id===activeChat)?.with||'u_min').name}</strong><button class="pill" onclick="analyzeChat()">✦ AI 분석</button></div><div class="messages" id="messages"></div><div id="ieumTopicBar" class="topicbar"></div><div class="compose"><input class="input" id="chatInput" placeholder="메시지 입력" onkeydown="if(event.key==='Enter')sendMsg()"><button class="btn" onclick="sendMsg()">보내기</button></div><div id="aiHint"></div></div></div>`}function active(){return S.messages.find(c=>c.id===activeChat)||S.messages[0]}function fillMessages(){let box=document.getElementById('messages');if(!box)return;document.getElementById('chatName').textContent=user(active().with).name;box.innerHTML=active().msgs.map(m=>`<div class="bubble ${m[0]===S.currentUser?'mine':''}">${esc(m[1])}</div>`).join('');box.scrollTop=box.scrollHeight;try{ieumUpdateTopicBar()}catch(e){console.warn('IEUM topic bar',e)}}function selectChat(id){activeChat=id;fillMessages()}function openChat(id){let c=S.messages.find(c=>c.with===id);if(!c){c={id:'c_'+id,with:id,msgs:[]};S.messages.unshift(c)}activeChat=c.id;closeModal();go('chat');setTimeout(fillMessages,0)}function sendMsg(){let x=document.getElementById('chatInput').value.trim();if(!x)return;let c=active();if(!c)return;c.msgs.push([S.currentUser,x]);document.getElementById('chatInput').value='';let ct=contact(c.with);if(ct)ct.last=S.testDate;let __abs=null;try{__abs=ieumAbsorbContext('chat',x,c.with)}catch(e){}save();if(ct||(__abs&&(__abs.created.length||__abs.updated.length))){try{ieumPushContactPrefs()}catch(e){}}if(__abs&&__abs.created&&__abs.created.length){try{let __cn=__abs.created.map(n=>ieumNim(n));ieumBoardToast('🐾 '+__cn.map(n=>"'"+n+"'").join(', ')+(ieumKoHasBatchim(__cn[__cn.length-1])?'을':'를')+' 초대 전 인연에 적어 뒀어요')}catch(e){}}fillMessages();log('메시지 전송');try{ieumFsSend(c,x)}catch(e){}}function analyzeText(text,id){if(!S.settings.ai||!S.settings.aiConsent)return {blocked:true};let uni=/대학교|대학|MT|새내기|졸업|동아리|가평/.test(text),school=/고등학교|수능|담임|반 친구/.test(text);let memories=[];let trip=/(부산|여행|갔을 때|작년 여름|여름에)/.test(text);if(trip)memories.push({title:/부산/.test(text)?'부산 여행':'함께한 여행',text:'대화에서 함께한 경험으로 추출했어요',date:S.testDate,user:id});return {group:uni?'대학교 동창':school?'고등학교 친구':'친한 친구',confidence:uni||school?'높음':'확인 필요',memory:memories,reason:'대화 맥락에 함께한 장소와 학창 시절 경험이 담겨 있어요.'}}function analyzeChat(){let c=active(),text=c.msgs.map(m=>m[1]).join(' '),res=analyzeText(text,c.with);if(res.blocked){document.getElementById('aiHint').innerHTML='<div class="banner">AI 분석이 꺼져 있거나 참여자 동의가 없어 분석하지 않았어요.</div>';return}let g=S.groups.find(x=>x.name===res.group);document.getElementById('aiHint').innerHTML=`<div class="banner"><strong>🐶 이음 AI · 강아지가 살며시 물고 온 제안</strong><br>${user(c.with).name}님과 ${res.group} 시절의 추억을 나누고 있네요. ${res.reason}<div class="actions"><button class="btn small" onclick="acceptAI('${c.with}','${g?.id||''}','${res.group}',${JSON.stringify(JSON.stringify(res.memory))})">그룹에 추가</button><button class="btn line small" onclick="dismissAI()">나중에</button><button class="btn line small" onclick="dismissAI(true)">다시 제안하지 않기</button></div><div class="smalltxt">관계는 자동 확정되지 않으며 승인 후에만 저장됩니다.</div></div>`;log(`AI 채팅 분석: ${user(c.with).name} · ${res.group}`)}function dismissAI(never){document.getElementById('aiHint').innerHTML='';if(never)log('AI 분류 다시 제안하지 않기 설정')}function acceptAI(id,gid,name,memoryJSON){let m=JSON.parse(memoryJSON);if(!gid){let g={id:'g_'+Date.now(),name,emoji:'🌿',members:[]};S.groups.push(g);gid=g.id}if(!contact(id)){S.contacts.push({id,last:S.testDate,cycle:30,meet:S.testDate,notes:'',interest:'',groupIds:[]})}let c=contact(id),g=group(gid);if(!c.groupIds.includes(gid))c.groupIds.push(gid);if(!g.members.includes(id))g.members.push(id);m.forEach(x=>{let mm={...x,id:'m_'+Date.now()+'_'+Math.random().toString(36).slice(2,5)};S.memories.unshift(mm);try{ieumFsSaveMemory(mm)}catch(e){}});save();log(`${user(id).name}을 ${name} 그룹에 추가`);document.getElementById('aiHint').innerHTML='<div class="banner">저장했어요. 인연 목록과 추억에 반영했습니다.</div>';render()}function memories(){return `<div class="between"><div class="smalltxt">인연과 함께한 순간을 모아두어요.</div><button class="btn" onclick="newMemory()">＋ 추억 추가</button></div><div class="tabs"><button class="on">전체 타임라인</button><button onclick="showMap()">인연별 보기</button></div><div class="memories">${S.memories.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(m=>`<div class="memory"><div class="between"><strong>${esc(m.title)}</strong><span class="tiny">${fmt(m.date)}</span></div><div class="tiny">${contact(m.user)?user(m.user).name+'와 함께':'나만의 기록'}</div><p>${esc(m.text)}</p>${contact(m.user)?`<button class="pill" onclick="detail('${m.user}')">인연 보기</button>`:''}</div>`).join('')}</div>`}function newMemory(){openModal(`<h2>함께한 추억 저장</h2><input class="input" id="memTitle" placeholder="추억 제목"><input class="input" id="memDate" type="date" value="${S.testDate}"><select id="memUser">${S.contacts.map(c=>`<option value="${c.id}">${user(c.id).name}</option>`).join('')}</select><textarea id="memText" placeholder="기억하고 싶은 순간"></textarea><button class="btn" onclick="saveMemory()">추억 저장</button>`)}function saveMemory(){let title=document.getElementById('memTitle').value.trim();if(!title)return alert('제목을 입력해주세요.');let item={id:'m_'+Date.now(),title,date:document.getElementById('memDate').value,user:document.getElementById('memUser').value,text:document.getElementById('memText').value};S.memories.unshift(item);save();try{ieumFsSaveMemory(item)}catch(e){}closeModal();render()}function contactDone(id){let c=contact(id);if(!c)return;c.last=S.testDate;save();try{ieumPushContactPrefs()}catch(e){}log(`${user(id).name} 연락 완료 기록`);render()}function call(id){log(`${user(id).name} 전화하기 선택`);alert('프로토타입에서는 전화 연결을 시뮬레이션합니다. 실제 전화는 걸리지 않았어요.')}function profile(){openModal(`<h2>내 프로필 · 설정</h2><div class="person">${avatar(S.currentUser)}<strong>${user(S.currentUser).name}</strong></div><div class="actions"><label><input type="checkbox" ${S.settings.ai?'checked':''} onchange="S.settings.ai=this.checked;save()"> AI 분석 사용</label><label><input type="checkbox" ${S.settings.aiConsent?'checked':''} onchange="S.settings.aiConsent=this.checked;save()"> 채팅 참여자 분석 동의(테스트)</label><label><input type="checkbox" ${S.settings.simple?'checked':''} onchange="S.settings.simple=this.checked;document.body.style.zoom=this.checked?'1.08':'1';save()"> 간편 모드 · 큰 글씨</label></div><div class="banner">${(typeof ieumFsReady==='function'&&ieumFsReady())?'프로필·친구 관계·채팅·추억·일상 보드·테마 설정이 계정을 따라 Firebase에 동기화됩니다. 비밀번호는 Firebase Authentication이 암호화해 보관하며, 이 앱은 비밀번호를 어디에도 저장하지 않습니다.':'오프라인 상태예요. 연결되면 계정 데이터를 클라우드와 동기화합니다.'}</div><button class="btn line" onclick="subscription()">구독 관리</button> <button class="btn line" onclick="invites()">친구 초대</button> <button class="btn line" onclick="logout()">로그아웃</button>`)}function subscription(){openModal(`<h2>이음 멤버십</h2><div class="card"><strong>인연 멤버십</strong><p>첫 3개월 무료 · 이후 월 2,030원/인</p><div class="tiny">함께 가입한 친구: ${S.subscription.partner?user(S.subscription.partner).name:'아직 연결된 친구 없음'}</div><div class="tiny">체험 종료: ${fmt(S.subscription.end)}</div><div class="badge">${S.testDate>=S.subscription.end?'무료 체험 종료':'체험 '+Math.max(0,days(S.testDate,S.subscription.end))+'일 남음'}</div></div><div class="actions"><button class="btn" onclick="mockPay(true)">모의 결제 성공</button><button class="btn line" onclick="mockPay(false)">모의 결제 실패</button><button class="btn line" onclick="cancelSub()">구독 해지</button></div><p class="smalltxt">실제 결제가 발생하지 않습니다.</p>`)}function mockPay(ok){S.subscription.status=ok?'유료 구독':'결제 실패';S.subscription.plan=ok?'pair':'trial';save();log(ok?'모의 결제 성공':'모의 결제 실패');subscription()}function cancelSub(){S.subscription.status='해지 예약';save();log('구독 해지 시뮬레이션');subscription()}function invites(){openModal(`<h2>친구 초대</h2><div class="card"><div>남은 초대장 <strong>${Math.max(0,3-S.invitations.length)}</strong> / 3</div><p>“${user(S.currentUser).name}님이 당신과의 인연을 오래 이어가고 싶어 합니다.”</p><div class="actions"><button class="btn" onclick="makeInvite()">초대 코드 만들기</button></div><label class="smalltxt">공개 웹 앱 주소 <input class="input" id="inviteBaseUrl" placeholder="https://내-서비스-주소" value="${esc(S.settings.inviteBaseUrl||'')}"></label><button class="pill" onclick="saveInviteBase()">웹 주소 저장</button><div class="smalltxt">웹 주소가 없으면 코드를 카톡·이메일로 보내세요. 다른 기기에서 쓸 수 있는 링크를 만들려면 앱이 공개된 웹 주소에 배포되어 있어야 합니다.</div></div><div class="list" style="margin-top:12px">${S.invitations.map((x,i)=>`<div class="person" style="display:block"><div class="between"><div><strong>초대 코드</strong><div class="tiny">${x.status} · ${fmt(x.created||S.testDate)}</div></div><code style="font-size:11px;word-break:break-all">${esc(x.code)}</code></div><div class="actions"><button class="pill" onclick="copyInvite(${JSON.stringify(x.code)})">코드 복사</button><button class="pill" onclick="inviteAction(${i},'link')">초대 링크 복사</button><button class="pill" onclick="inviteAction(${i},'share')">${ieumKakaoInit().ready?'카카오톡 공유':'카카오톡·공유'}</button><button class="pill" onclick="inviteAction(${i},'emailcopy')">이메일 문구 복사</button><button class="pill" onclick="inviteAction(${i},'email')">기본 이메일 앱</button><button class="pill" onclick="inviteAction(${i},'gmail')">Gmail 보내기</button></div></div>`).join('')}</div><div class="banner">${esc(ieumModeNotice())}</div><hr><h3>초대 코드로 친구 추가</h3><input class="input" id="inviteCode" placeholder="IEUM-... 초대 코드를 붙여넣으세요"><button class="btn" onclick="acceptInvite()">코드 확인 후 친구 추가</button><div class="smalltxt">${(typeof ieumFsReady==='function'&&ieumFsReady())?'초대 코드를 수락하면 양쪽 기기에 친구와 대화방이 자동으로 추가되고 채팅이 실시간으로 동기화됩니다.':'초대 코드는 친구를 이 기기의 인연 목록에 추가합니다. 서버가 연결되기 전에는 초대한 사람의 기기에 자동 동기화되지 않습니다.'}</div>`)}
+function addContact(){if(!S.groups.length){S.groups.push({id:'g_people',name:'소중한 사람들',emoji:'💚',members:[]});save()}openModal(`<h2>새 인연 추가</h2><label>이름<input class="input" id="newName" placeholder="이름"></label><label>관계 그룹<select id="newGroupSel">${S.groups.map(g=>`<option value="${g.id}">${g.name}</option>`).join('')}</select></label><label>연락 주기<select id="newCycle"><option value="7">1주</option><option value="14">2주</option><option value="30" selected>1개월</option><option value="90">3개월</option></select></label><div class="actions"><button class="btn" onclick="createContact()">인연 저장</button></div>`)}function createContact(){let n=document.getElementById('newName').value.trim();if(!n)return alert('이름을 입력해주세요.');let id='u_'+Math.random().toString(36).slice(2,9),gid=document.getElementById('newGroupSel').value;S.users.push({id,name:n,emoji:(typeof ieumPersonEmoji==='function'?ieumPersonEmoji(n):'🧑🏻'),role:group(gid).name,'local':true});S.contacts.push({id,last:S.testDate,cycle:Number(document.getElementById('newCycle').value),meet:S.testDate,notes:'',interest:'',groupIds:[gid],linked:false,status:'local',isInvited:false,'local':true,source:'manual'});group(gid).members.push(id);save();try{ieumPushContactPrefs()}catch(e){}closeModal();render()}function groupView(id){let g=group(id);openModal(`<h2>${g.emoji} ${g.name}</h2><div class="list">${g.members.map(id=>`<div class="person" onclick="detail('${id}')">${avatar(id)}<strong>${user(id).name}</strong></div>`).join('')}</div><div class="actions"><button class="btn" onclick="addToGroup('${id}')">＋ 인연 추가</button><button class="btn line" onclick="renameGroup('${id}')">그룹 이름 수정</button></div>`)}function newGroup(){let n=prompt('새 그룹 이름');if(!n)return;let g={id:'g_'+Math.random().toString(36).slice(2,8),name:n,emoji:'💚',members:[]};S.groups.push(g);save();render();alert('그룹을 만들었어요.')}function addToGroup(gid){let options=S.contacts.map(c=>c.id).join(',');let n=prompt('추가할 인연 이름을 입력하세요:\n'+S.contacts.map(c=>user(c.id).name).join(', '));let c=S.contacts.find(c=>user(c.id).name===n);if(!c)return;toggleGroup(c.id,gid);groupView(gid)}function renameGroup(id){let n=prompt('그룹 이름',group(id).name);if(n){group(id).name=n;save();closeModal();render()}}function moments(){let groups=['all',...S.groups.map(g=>g.id)];let board='';try{board=ieumDailyBoard()}catch(e){console.warn('IEUM daily board',e)}return board+`<section class="section dailyFeedSec"><div class="between"><div><h2 style="margin:0 0 2px">인연들의 오늘</h2><div class="smalltxt">선택한 인연과만 나누는 비공개 일상</div></div><button class="btn" onclick="newPost()">＋ 일상 올리기</button></div><div class="tabs">${groups.map(g=>`<button class="${g==='all'?'on':''}" onclick="filterPosts('${g}',this)">${g==='all'?'전체':group(g).emoji+' '+group(g).name}</button>`).join('')}</div><div class="feed" id="feed">${S.posts.map(postCard).join('')}</div></section>`}function filterPosts(g,b){document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('on'));b.classList.add('on');document.getElementById('feed').innerHTML=S.posts.filter(p=>g==='all'||p.groupId===g).map(postCard).join('')||'<div class="card">이 공간에 아직 게시물이 없어요.</div>'}function newPost(){openModal(`<h2>오늘의 일상</h2><label>사진<input class="input" type="file" id="photoInput" accept="image/*"></label><label>짧은 이야기<textarea id="postText" placeholder="오늘 어떤 하루였나요?"></textarea></label><label>공유할 공간<select id="postGroup">${S.groups.map(g=>`<option value="${g.id}">${g.emoji} ${g.name}</option>`).join('')}<option value="private">나만 보기</option></select></label><div class="actions"><button class="btn" onclick="publish()">공유하기</button></div><div class="smalltxt">사진은 이 브라우저에만 저장되며 선택한 그룹 구성원에게만 표시됩니다.</div>`)}function publish(){let text=document.getElementById('postText').value.trim();if(!text)return alert('이야기를 한 줄 적어주세요.');let p={id:'p_'+Date.now(),user:S.currentUser,groupId:document.getElementById('postGroup').value,text,img:'',date:S.testDate,likes:0,comments:[]};try{let __pa=ieumAbsorbContext('daily',text,'');if(__pa){if(__pa.activity)p.activity=__pa.activity;if(__pa.menu)p.menu=__pa.menu;if(__pa.place)p.place=__pa.place;if(__pa.location)p.location=__pa.location;if(__pa.people&&__pa.people.length)p.people=__pa.people;if(__pa.created.length||__pa.updated.length)try{ieumPushContactPrefs()}catch(e){}}}catch(e){}let f=document.getElementById('photoInput').files[0];let done=()=>{S.posts.unshift(p);save();log('일상 게시물 생성');closeModal();render()};if(f){let rd=new FileReader;rd.onload=()=>{p.img=rd.result;done()};rd.readAsDataURL(f)}else done()}function like(id){let p=S.posts.find(p=>p.id===id);p.likes++;save();render()}function comment(id){let n=prompt('댓글을 입력하세요');if(!n)return;S.posts.find(p=>p.id===id).comments.push({user:S.currentUser,text:n});save();render()}let activeChat='c_min';function chat(){if(!S.messages.length)return `<div class="card"><h2>아직 대화가 없어요</h2><p class="smalltxt">친구를 추가하면 대화를 이어갈 수 있어요.</p><button class="btn" onclick="invites()">친구 초대하기</button></div>`;return `<div class="chatlayout"><div class="card chatlist">${S.messages.map(c=>`<div class="chatrow" onclick="selectChat('${c.id}')">${avatar(c.with)}<div><strong>${user(c.with).name}</strong><div class="tiny">${c.msgs.at(-1)?.[1]||'대화를 시작해보세요'}</div></div></div>`).join('')}</div><div class="card chatbox"><div class="between"><strong id="chatName">${user(S.messages.find(x=>x.id===activeChat)?.with||'u_min').name}</strong><button class="pill" onclick="analyzeChat()">✦ AI 분석</button></div><div class="messages" id="messages"></div><div id="ieumTopicBar" class="topicbar"></div><div class="compose"><input class="input" id="chatInput" placeholder="메시지 입력" onkeydown="if(event.key==='Enter')sendMsg()"><button class="btn" onclick="sendMsg()">보내기</button></div><div id="aiHint"></div></div></div>`}function active(){return S.messages.find(c=>c.id===activeChat)||S.messages[0]}function fillMessages(){let box=document.getElementById('messages');if(!box)return;document.getElementById('chatName').textContent=user(active().with).name;box.innerHTML=active().msgs.map(m=>`<div class="bubble ${m[0]===S.currentUser?'mine':''}">${esc(m[1])}</div>`).join('');box.scrollTop=box.scrollHeight;try{ieumUpdateTopicBar()}catch(e){console.warn('IEUM topic bar',e)}}function selectChat(id){activeChat=id;fillMessages()}function openChat(id){let c=S.messages.find(c=>c.with===id);if(!c){c={id:'c_'+id,with:id,msgs:[]};S.messages.unshift(c)}activeChat=c.id;closeModal();go('chat');setTimeout(fillMessages,0)}function sendMsg(){let x=document.getElementById('chatInput').value.trim();if(!x)return;let c=active();if(!c)return;c.msgs.push([S.currentUser,x]);document.getElementById('chatInput').value='';let ct=contact(c.with);if(ct)ct.last=S.testDate;let __abs=null;try{__abs=ieumAbsorbContext('chat',x,c.with)}catch(e){}save();if(ct||(__abs&&(__abs.created.length||__abs.updated.length))){try{ieumPushContactPrefs()}catch(e){}}if(__abs&&__abs.created&&__abs.created.length){try{let __cn=__abs.created.map(n=>ieumNim(n));ieumBoardToast('🐾 '+__cn.map(n=>"'"+n+"'").join(', ')+(ieumKoHasBatchim(__cn[__cn.length-1])?'을':'를')+' 초대 전 인연에 적어 뒀어요')}catch(e){}}fillMessages();log('메시지 전송');try{ieumFsSend(c,x)}catch(e){}}function analyzeText(text,id){if(!S.settings.ai||!S.settings.aiConsent)return {blocked:true};let uni=/대학교|대학|MT|새내기|졸업|동아리|가평/.test(text),school=/고등학교|수능|담임|반 친구/.test(text);let memories=[];let trip=/(부산|여행|갔을 때|작년 여름|여름에)/.test(text);if(trip)memories.push({title:/부산/.test(text)?'부산 여행':'함께한 여행',text:'대화에서 함께한 경험으로 추출했어요',date:S.testDate,user:id});return {group:uni?'대학교 동창':school?'고등학교 친구':'친한 친구',confidence:uni||school?'높음':'확인 필요',memory:memories,reason:'대화 맥락에 함께한 장소와 학창 시절 경험이 담겨 있어요.'}}function analyzeChat(){let c=active(),text=c.msgs.map(m=>m[1]).join(' '),res=analyzeText(text,c.with);if(res.blocked){document.getElementById('aiHint').innerHTML='<div class="banner">AI 분석이 꺼져 있거나 참여자 동의가 없어 분석하지 않았어요.</div>';return}let g=S.groups.find(x=>x.name===res.group);document.getElementById('aiHint').innerHTML=`<div class="banner"><strong>🐶 이음 AI · 강아지가 살며시 물고 온 제안</strong><br>${user(c.with).name}님과 ${res.group} 시절의 추억을 나누고 있네요. ${res.reason}<div class="actions"><button class="btn small" onclick="acceptAI('${c.with}','${g?.id||''}','${res.group}',${JSON.stringify(JSON.stringify(res.memory))})">그룹에 추가</button><button class="btn line small" onclick="dismissAI()">나중에</button><button class="btn line small" onclick="dismissAI(true)">다시 제안하지 않기</button></div><div class="smalltxt">관계는 자동 확정되지 않으며 승인 후에만 저장됩니다.</div></div>`;log(`AI 채팅 분석: ${user(c.with).name} · ${res.group}`)}function dismissAI(never){document.getElementById('aiHint').innerHTML='';if(never)log('AI 분류 다시 제안하지 않기 설정')}function acceptAI(id,gid,name,memoryJSON){let m=JSON.parse(memoryJSON);if(!gid){let g={id:'g_'+Date.now(),name,emoji:'🌿',members:[]};S.groups.push(g);gid=g.id}if(!contact(id)){S.contacts.push({id,last:S.testDate,cycle:30,meet:S.testDate,notes:'',interest:'',groupIds:[]})}let c=contact(id),g=group(gid);if(!c.groupIds.includes(gid))c.groupIds.push(gid);if(!g.members.includes(id))g.members.push(id);m.forEach(x=>{let mm={...x,id:'m_'+Date.now()+'_'+Math.random().toString(36).slice(2,5)};S.memories.unshift(mm);try{ieumFsSaveMemory(mm)}catch(e){}});save();log(`${user(id).name}을 ${name} 그룹에 추가`);document.getElementById('aiHint').innerHTML='<div class="banner">저장했어요. 인연 목록과 추억에 반영했습니다.</div>';render()}function memories(){return `<div class="between"><div class="smalltxt">인연과 함께한 순간을 모아두어요.</div><button class="btn" onclick="newMemory()">＋ 추억 추가</button></div><div class="tabs"><button class="on">전체 타임라인</button><button onclick="showMap()">인연별 보기</button></div><div class="memories">${S.memories.slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).map(m=>`<div class="memory"><div class="between"><strong>${esc(m.title)}</strong><span class="tiny">${esc(ieumMemoryDateText(m))}</span></div><div class="tiny">${contact(m.user)?user(m.user).name+'와 함께':'나만의 기록'}</div><p>${esc(m.text)}</p>${contact(m.user)?`<button class="pill" onclick="detail('${m.user}')">인연 보기</button>`:''}</div>`).join('')}</div>`}function newMemory(){openModal(`<h2>함께한 추억 저장</h2><input class="input" id="memTitle" placeholder="추억 제목"><input class="input" id="memDate" type="date" value="${S.testDate}"><select id="memUser">${S.contacts.map(c=>`<option value="${c.id}">${user(c.id).name}</option>`).join('')}</select><textarea id="memText" placeholder="기억하고 싶은 순간"></textarea><button class="btn" onclick="saveMemory()">추억 저장</button>`)}function saveMemory(){let title=document.getElementById('memTitle').value.trim();if(!title)return alert('제목을 입력해주세요.');let item={id:'m_'+Date.now(),title,date:document.getElementById('memDate').value,user:document.getElementById('memUser').value,text:document.getElementById('memText').value};S.memories.unshift(item);save();try{ieumFsSaveMemory(item)}catch(e){}closeModal();render()}function contactDone(id){let c=contact(id);if(!c)return;c.last=S.testDate;save();try{ieumPushContactPrefs()}catch(e){}log(`${user(id).name} 연락 완료 기록`);render()}function call(id){log(`${user(id).name} 전화하기 선택`);alert('프로토타입에서는 전화 연결을 시뮬레이션합니다. 실제 전화는 걸리지 않았어요.')}function profile(){openModal(`<h2>내 프로필 · 설정</h2><div class="person">${avatar(S.currentUser)}<strong>${user(S.currentUser).name}</strong></div><div class="actions"><label><input type="checkbox" ${S.settings.ai?'checked':''} onchange="S.settings.ai=this.checked;save()"> AI 분석 사용</label><label><input type="checkbox" ${S.settings.aiConsent?'checked':''} onchange="S.settings.aiConsent=this.checked;save()"> 채팅 참여자 분석 동의(테스트)</label><label><input type="checkbox" ${S.settings.simple?'checked':''} onchange="S.settings.simple=this.checked;document.body.style.zoom=this.checked?'1.08':'1';save()"> 간편 모드 · 큰 글씨</label></div><div class="banner">${(typeof ieumFsReady==='function'&&ieumFsReady())?'프로필·친구 관계·채팅·추억·일상 보드·테마 설정이 계정을 따라 Firebase에 동기화됩니다. 비밀번호는 Firebase Authentication이 암호화해 보관하며, 이 앱은 비밀번호를 어디에도 저장하지 않습니다.':'오프라인 상태예요. 연결되면 계정 데이터를 클라우드와 동기화합니다.'}</div><button class="btn line" onclick="subscription()">구독 관리</button> <button class="btn line" onclick="invites()">친구 초대</button> <button class="btn line" onclick="logout()">로그아웃</button>`)}function subscription(){openModal(`<h2>이음 멤버십</h2><div class="card"><strong>인연 멤버십</strong><p>첫 3개월 무료 · 이후 월 2,030원/인</p><div class="tiny">함께 가입한 친구: ${S.subscription.partner?user(S.subscription.partner).name:'아직 연결된 친구 없음'}</div><div class="tiny">체험 종료: ${fmt(S.subscription.end)}</div><div class="badge">${S.testDate>=S.subscription.end?'무료 체험 종료':'체험 '+Math.max(0,days(S.testDate,S.subscription.end))+'일 남음'}</div></div><div class="actions"><button class="btn" onclick="mockPay(true)">모의 결제 성공</button><button class="btn line" onclick="mockPay(false)">모의 결제 실패</button><button class="btn line" onclick="cancelSub()">구독 해지</button></div><p class="smalltxt">실제 결제가 발생하지 않습니다.</p>`)}function mockPay(ok){S.subscription.status=ok?'유료 구독':'결제 실패';S.subscription.plan=ok?'pair':'trial';save();log(ok?'모의 결제 성공':'모의 결제 실패');subscription()}function cancelSub(){S.subscription.status='해지 예약';save();log('구독 해지 시뮬레이션');subscription()}function invites(){openModal(`<h2>친구 초대</h2><div class="card"><div>남은 초대장 <strong>${Math.max(0,3-S.invitations.length)}</strong> / 3</div><p>“${user(S.currentUser).name}님이 당신과의 인연을 오래 이어가고 싶어 합니다.”</p><div class="actions"><button class="btn" onclick="makeInvite()">초대 코드 만들기</button></div><label class="smalltxt">공개 웹 앱 주소 <input class="input" id="inviteBaseUrl" placeholder="https://내-서비스-주소" value="${esc(S.settings.inviteBaseUrl||'')}"></label><button class="pill" onclick="saveInviteBase()">웹 주소 저장</button><div class="smalltxt">웹 주소가 없으면 코드를 카톡·이메일로 보내세요. 다른 기기에서 쓸 수 있는 링크를 만들려면 앱이 공개된 웹 주소에 배포되어 있어야 합니다.</div></div><div class="list" style="margin-top:12px">${S.invitations.map((x,i)=>`<div class="person" style="display:block"><div class="between"><div><strong>초대 코드</strong><div class="tiny">${x.status} · ${fmt(x.created||S.testDate)}</div></div><code style="font-size:11px;word-break:break-all">${esc(x.code)}</code></div><div class="actions"><button class="pill" onclick="copyInvite(${JSON.stringify(x.code)})">코드 복사</button><button class="pill" onclick="inviteAction(${i},'link')">초대 링크 복사</button><button class="pill" onclick="inviteAction(${i},'share')">${ieumKakaoInit().ready?'카카오톡 공유':'카카오톡·공유'}</button><button class="pill" onclick="inviteAction(${i},'emailcopy')">이메일 문구 복사</button><button class="pill" onclick="inviteAction(${i},'email')">기본 이메일 앱</button><button class="pill" onclick="inviteAction(${i},'gmail')">Gmail 보내기</button></div></div>`).join('')}</div><div class="banner">${esc(ieumModeNotice())}</div><hr><h3>초대 코드로 친구 추가</h3><input class="input" id="inviteCode" placeholder="IEUM-... 초대 코드를 붙여넣으세요"><button class="btn" onclick="acceptInvite()">코드 확인 후 친구 추가</button><div class="smalltxt">${(typeof ieumFsReady==='function'&&ieumFsReady())?'초대 코드를 수락하면 양쪽 기기에 친구와 대화방이 자동으로 추가되고 채팅이 실시간으로 동기화됩니다.':'초대 코드는 친구를 이 기기의 인연 목록에 추가합니다. 서버가 연결되기 전에는 초대한 사람의 기기에 자동 동기화되지 않습니다.'}</div>`)}
 function invitePayload(code){try{let z=String(code||'').trim().split('-');if(z.length<3||z[0]!=='IEUM')return null;let b=z.slice(2).join('-').replace(/-/g,'+').replace(/_/g,'/');let json=decodeURIComponent(escape(atob(b)));let x=JSON.parse(json);return x&&x.id&&x.name?x:null}catch{return null}}
 function makeInvite(){if(S.invitations.length>=3){alert('사용 가능한 초대장을 모두 보냈어요.');return}let nonce=Math.random().toString(36).slice(2,8).toUpperCase(),payload={id:S.currentUser,name:user(S.currentUser).name,nonce},b=btoa(unescape(encodeURIComponent(JSON.stringify(payload)))).replace(/=/g,'').replace(/\+/g,'-').replace(/\//g,'_'),code='IEUM-'+nonce+'-'+b;S.invitations.push({code,status:'보낼 준비 완료',user:S.currentUser,created:S.testDate});save();invites()}
 function inviteUrl(code){let base=(S.settings.inviteBaseUrl||((location.protocol==='http:'||location.protocol==='https:')?location.href.split('?')[0].split('#')[0]:'')).trim();if(!base)return '';try{let u=new URL(base);if(!/^https?:$/.test(u.protocol))return '';u.searchParams.set('invite',code);return u.toString()}catch{return ''}}
@@ -2565,7 +2732,7 @@ async function copyText(text){try{await navigator.clipboard.writeText(text);retu
 async function inviteAction(index,method,toName){let x=S.invitations[index],url=inviteUrl(x.code),name=user(S.currentUser).name,msg=(toName?toName+'님, ':'')+`${name}님이 당신과의 인연을 오래 이어가고 싶어 합니다. 이음에서 함께 시작해요.`,full=msg+'\n초대 코드: '+x.code+(url?'\n가입 링크: '+url:'\n가입 후 초대 코드 입력란에 코드를 붙여넣어 주세요.');if(method==='share'&&ieumKakaoShareInvite({title:'이음 초대장',description:msg+'\n초대 코드: '+x.code,url:url}).shared)return;if(method==='link'){if(!url){await copyText(x.code);alert('공개 웹 주소가 설정되지 않아 링크를 만들 수 없어요. 초대 코드만 복사했습니다. 공개 웹 주소를 저장하면 가입 링크를 만들 수 있어요.');return}await copyText(url);alert('가입 링크를 복사했어요.');return}if(method==='emailcopy'){await copyText(full);alert('이메일 제목과 초대 문구, 코드를 복사했어요. 메일 작성창에 붙여넣어 보내세요.');return}if(method==='gmail'){ieumGmailInviteModal(index);return}if(method==='email'){let a=document.createElement('a');a.href='mailto:?subject='+encodeURIComponent('이음 초대장')+'&body='+encodeURIComponent(full);a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove();await copyText(full);alert('메일 앱을 열도록 요청했어요. 열리지 않으면 초대 내용도 복사되어 있으니 Gmail에 붙여넣어 보내세요.');return}try{if(navigator.share)await navigator.share({title:'이음 초대장',text:full,url:url||undefined});else{await copyText(full);alert('초대 문구와 코드를 복사했어요. 카카오톡 대화에 붙여넣어 보내세요.')}}catch(e){if(e.name!=='AbortError'){await copyText(full);alert('공유 메뉴를 열지 못했어요. 초대 문구와 코드를 복사했습니다.')}}}
 function copyInvite(code){copyText(code).then(()=>alert('초대 코드를 복사했어요.'))}
 function acceptInvite(){let raw=document.getElementById('inviteCode').value.trim(),x=invitePayload(raw);if(!x)return alert('초대 코드가 올바르지 않아요. 초대장에 있는 IEUM- 코드 전체를 붙여넣어 주세요.');acceptLinkInvite(x.id,x.name)}
-function admin(){return `<div class="admin"><div class="between"><h2>테스트 패널 <span class="tiny">v0.1.0</span></h2><button class="close" onclick="closeAdmin()">×</button></div><div class="smalltxt">가상 상태만 변경됩니다.</div><h3>사용자 관점</h3><select id="userSelect" onchange="S.currentUser=this.value;save();render()">${S.users.map(u=>`<option value="${u.id}" ${u.id===S.currentUser?'selected':''}>${u.name} · ${u.role}</option>`).join('')}</select><h3>테스트 날짜 <span class="tiny">${S.testDate}</span></h3><input type="date" class="input" value="${S.testDate}" onchange="setDate(this.value)"><div class="adminrow">${[['오늘',0],['1일 후',1],['7일 후',7],['1개월 후',30],['3개월 후',90],['입학 시즌','03-10'],['어버이날','05-08'],['스승의 날','05-15'],['연말','12-24']].map(([n,d])=>`<button class="pill" onclick="setQuick('${d}')">${n}</button>`).join('')}</div><h3>AI 테스트</h3><textarea id="adminText" placeholder="분석할 대화를 붙여넣거나 직접 작성하세요"></textarea><div class="adminrow"><button class="btn small" onclick="testAI('relation')">인연 분석</button><button class="btn small" onclick="testAI('memory')">추억 분석</button><button class="btn soft small" onclick="generateRec()">연락 추천</button></div><div id="adminResult" class="smalltxt"></div><h3>🐾 강아지 산책 수다</h3><div class="adminrow"><button class="pill" onclick="ieumCheckinAdminSim('잠실',2)">📍 위치 시뮬레이션: 잠실 · 2시간</button><button class="pill" onclick="ieumCheckinAdminSim('강남',2)">📍 강남 · 2시간</button><button class="pill" onclick="ieumCheckinAdminSimClear()">시뮬레이션 지우기</button><button class="pill" onclick="closeAdmin();S.tab='home';render();ieumCheckinOpen()">🐾 오늘 만난 인연 톡 열기</button></div><h3>가입·구독</h3><div class="adminrow"><button class="pill" onclick="invites()">초대 관리</button><button class="pill" onclick="subscription()">구독 모드</button><button class="pill" onclick="expireTrial()">체험 종료</button></div><h3>데이터 관리</h3><div class="adminrow"><button class="pill" onclick="exportData()">JSON 내보내기</button><button class="pill" onclick="document.getElementById('importFile').click()">JSON 불러오기</button><input id="importFile" type="file" accept="application/json" class="hidden" onchange="importData(this)"><button class="pill" onclick="sampleData()">가상 인물 추가 안 함</button></div><div class="adminrow"><button class="pill" onclick="clearPosts()">게시물 초기화</button><button class="pill" onclick="clearChats()">채팅 초기화</button><button class="pill" onclick="resetAll()">전체 초기화</button></div><h3>현재 상태</h3><div class="smalltxt">사용자: ${user(S.currentUser).name} · 날짜: ${S.testDate}<br>가입: 초대/동반 테스트 · 구독: ${S.subscription.status}<br>AI: ${S.settings.ai?'사용':'해제'} / 동의 ${S.settings.aiConsent?'있음':'없음'}</div><div class="log">${S.logs.slice(0,8).map(esc).join('<br>')||'아직 기록 없음'}</div></div>`}function openAdmin(){document.getElementById('adminroot').innerHTML=admin();applyEditOverrides()}function closeAdmin(){document.getElementById('adminroot').innerHTML=''}function setDate(d){S.testDate=d;save();render();openAdmin()}function setQuick(v){let d=typeof v==='number'?offset(new Date().toISOString().slice(0,10),v):S.testDate.slice(0,4)+'-'+v;S.testDate=d;save();render();openAdmin()}function testAI(t){let txt=document.getElementById('adminText').value;if(!txt)return alert('분석할 내용을 입력해주세요.');let r=analyzeText(txt,active().with);document.getElementById('adminResult').innerHTML=r.blocked?'분석 차단: AI 사용 또는 동의를 확인하세요.':t==='memory'?`추억 후보: ${r.memory.map(m=>m.title).join(', ')||'대화에서 추억 후보를 찾지 못했어요.'} <button class="pill" onclick="saveAnalyzedMemory()">저장</button>`:`관계 제안: ${r.group} · 확신도 ${r.confidence}<br>${r.reason} <button class="pill" onclick="acceptAI('${active().with}','${S.groups.find(g=>g.name===r.group)?.id||''}','${r.group}','[]')">수락</button> <button class="pill" onclick="document.getElementById('adminResult').innerHTML='제안을 거절했어요.'">거절</button>`;log(`관리자 AI ${t} 분석 실행`)}function saveAnalyzedMemory(){let text=document.getElementById('adminText').value;let r=analyzeText(text,active().with);let made=r.memory.map(x=>({...x,id:'m_'+Date.now()+'_'+Math.random().toString(36).slice(2,5)}));S.memories.unshift(...made);save();made.forEach(function(mm){try{ieumFsSaveMemory(mm)}catch(e){}});document.getElementById('adminResult').textContent='추억 저장 완료'}function generateRec(){let ids=recs();document.getElementById('adminResult').innerHTML='추천: '+ids.map(id=>user(id).name).join(', ')+' · 날짜 및 연락 주기를 반영했어요.';log('테스트 연락 추천 생성')}function expireTrial(){S.testDate=S.subscription.end;save();render();openAdmin();log('무료 체험 종료 시점으로 이동')}function exportData(){let b=new Blob([JSON.stringify(S,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='ieum-test-data.json';a.click();URL.revokeObjectURL(a.href)}function importData(input){let f=input.files[0];if(!f)return;let r=new FileReader;r.onload=()=>{try{let x=JSON.parse(r.result);if(!x.users||!x.groups)throw 0;S=x;save();render();openAdmin();alert('데이터를 불러왔어요.')}catch{alert('이음 JSON 파일을 확인해주세요.')}};r.readAsText(f)}function clearPosts(){if(confirm('게시물과 댓글을 초기화할까요?')){S.posts=[];save();render();openAdmin()}}function clearChats(){if(confirm('채팅 내용을 초기화할까요?')){S.messages.forEach(c=>c.msgs=[]);save();render();openAdmin()}}function resetAll(){if(confirm('이 계정의 인연, 게시물, 채팅, 추억 데이터를 모두 지울까요?')){var u=ieumAuthUser();S=blankState();S.currentUser=u?u.uid:'';ensureAccountUser(u||S.currentUser);save();render();openAdmin()}}function sampleData(){alert('가상 인물 데이터는 비활성화되어 있어요. 실제 계정으로 친구를 초대해 추가하세요.')}function openModal(html){document.getElementById('modalroot').innerHTML=`<div class="modalback" onclick="if(event.target===this)closeModal()"><div class="modal">${html}</div></div>`;applyEditOverrides()}function closeModal(){document.getElementById('modalroot').innerHTML=''}function esc(x){return String(x||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}/* ============================================================
+function admin(){return `<div class="admin"><div class="between"><h2>테스트 패널 <span class="tiny">v0.1.0</span></h2><button class="close" onclick="closeAdmin()">×</button></div><div class="smalltxt">가상 상태만 변경됩니다.</div><h3>사용자 관점</h3><select id="userSelect" onchange="S.currentUser=this.value;save();render()">${S.users.map(u=>`<option value="${u.id}" ${u.id===S.currentUser?'selected':''}>${u.name} · ${u.role}</option>`).join('')}</select><h3>테스트 날짜 <span class="tiny">${S.testDate}${S.testDateManual?' (수동 지정)':' (오늘·KST 자동)'}</span></h3><input type="date" class="input" value="${S.testDate}" onchange="setDate(this.value)"><div class="adminrow"><button class="pill" onclick="setTodayKst()">오늘(KST)로</button>${[['오늘',0],['1일 후',1],['7일 후',7],['1개월 후',30],['3개월 후',90],['입학 시즌','03-10'],['어버이날','05-08'],['스승의 날','05-15'],['연말','12-24']].map(([n,d])=>`<button class="pill" onclick="setQuick('${d}')">${n}</button>`).join('')}</div><h3>AI 테스트</h3><textarea id="adminText" placeholder="분석할 대화를 붙여넣거나 직접 작성하세요"></textarea><div class="adminrow"><button class="btn small" onclick="testAI('relation')">인연 분석</button><button class="btn small" onclick="testAI('memory')">추억 분석</button><button class="btn soft small" onclick="generateRec()">연락 추천</button></div><div id="adminResult" class="smalltxt"></div><h3>🐾 강아지 산책 수다</h3><div class="adminrow"><button class="pill" onclick="ieumCheckinAdminSim('잠실',2)">📍 위치 시뮬레이션: 잠실 · 2시간</button><button class="pill" onclick="ieumCheckinAdminSim('강남',2)">📍 강남 · 2시간</button><button class="pill" onclick="ieumCheckinAdminSimClear()">시뮬레이션 지우기</button><button class="pill" onclick="closeAdmin();S.tab='home';render();ieumCheckinOpen()">🐾 오늘 만난 인연 톡 열기</button></div><h3>가입·구독</h3><div class="adminrow"><button class="pill" onclick="invites()">초대 관리</button><button class="pill" onclick="subscription()">구독 모드</button><button class="pill" onclick="expireTrial()">체험 종료</button></div><h3>데이터 관리</h3><div class="adminrow"><button class="pill" onclick="exportData()">JSON 내보내기</button><button class="pill" onclick="document.getElementById('importFile').click()">JSON 불러오기</button><input id="importFile" type="file" accept="application/json" class="hidden" onchange="importData(this)"><button class="pill" onclick="sampleData()">가상 인물 추가 안 함</button></div><div class="adminrow"><button class="pill" onclick="clearPosts()">게시물 초기화</button><button class="pill" onclick="clearChats()">채팅 초기화</button><button class="pill" onclick="resetAll()">전체 초기화</button></div><h3>현재 상태</h3><div class="smalltxt">사용자: ${user(S.currentUser).name} · 날짜: ${S.testDate}<br>가입: 초대/동반 테스트 · 구독: ${S.subscription.status}<br>AI: ${S.settings.ai?'사용':'해제'} / 동의 ${S.settings.aiConsent?'있음':'없음'}</div><div class="log">${S.logs.slice(0,8).map(esc).join('<br>')||'아직 기록 없음'}</div></div>`}function openAdmin(){document.getElementById('adminroot').innerHTML=admin();applyEditOverrides()}function closeAdmin(){document.getElementById('adminroot').innerHTML=''}function setDate(d){S.testDate=d;S.testDateManual=true;save();render();openAdmin()}function setQuick(v){let d=typeof v==='number'?offset(ieumKstToday(),v):S.testDate.slice(0,4)+'-'+v;S.testDate=d;S.testDateManual=true;save();render();openAdmin()}function setTodayKst(){S.testDateManual=false;S.testDate=ieumKstToday();save();render();openAdmin()}function testAI(t){let txt=document.getElementById('adminText').value;if(!txt)return alert('분석할 내용을 입력해주세요.');let r=analyzeText(txt,active().with);document.getElementById('adminResult').innerHTML=r.blocked?'분석 차단: AI 사용 또는 동의를 확인하세요.':t==='memory'?`추억 후보: ${r.memory.map(m=>m.title).join(', ')||'대화에서 추억 후보를 찾지 못했어요.'} <button class="pill" onclick="saveAnalyzedMemory()">저장</button>`:`관계 제안: ${r.group} · 확신도 ${r.confidence}<br>${r.reason} <button class="pill" onclick="acceptAI('${active().with}','${S.groups.find(g=>g.name===r.group)?.id||''}','${r.group}','[]')">수락</button> <button class="pill" onclick="document.getElementById('adminResult').innerHTML='제안을 거절했어요.'">거절</button>`;log(`관리자 AI ${t} 분석 실행`)}function saveAnalyzedMemory(){let text=document.getElementById('adminText').value;let r=analyzeText(text,active().with);let made=r.memory.map(x=>({...x,id:'m_'+Date.now()+'_'+Math.random().toString(36).slice(2,5)}));S.memories.unshift(...made);save();made.forEach(function(mm){try{ieumFsSaveMemory(mm)}catch(e){}});document.getElementById('adminResult').textContent='추억 저장 완료'}function generateRec(){let ids=recs();document.getElementById('adminResult').innerHTML='추천: '+ids.map(id=>user(id).name).join(', ')+' · 날짜 및 연락 주기를 반영했어요.';log('테스트 연락 추천 생성')}function expireTrial(){S.testDate=S.subscription.end;save();render();openAdmin();log('무료 체험 종료 시점으로 이동')}function exportData(){let b=new Blob([JSON.stringify(S,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='ieum-test-data.json';a.click();URL.revokeObjectURL(a.href)}function importData(input){let f=input.files[0];if(!f)return;let r=new FileReader;r.onload=()=>{try{let x=JSON.parse(r.result);if(!x.users||!x.groups)throw 0;S=x;save();render();openAdmin();alert('데이터를 불러왔어요.')}catch{alert('이음 JSON 파일을 확인해주세요.')}};r.readAsText(f)}function clearPosts(){if(confirm('게시물과 댓글을 초기화할까요?')){S.posts=[];save();render();openAdmin()}}function clearChats(){if(confirm('채팅 내용을 초기화할까요?')){S.messages.forEach(c=>c.msgs=[]);save();render();openAdmin()}}function resetAll(){if(confirm('이 계정의 인연, 게시물, 채팅, 추억 데이터를 모두 지울까요?')){var u=ieumAuthUser();S=blankState();S.currentUser=u?u.uid:'';ensureAccountUser(u||S.currentUser);save();render();openAdmin()}}function sampleData(){alert('가상 인물 데이터는 비활성화되어 있어요. 실제 계정으로 친구를 초대해 추가하세요.')}function openModal(html){document.getElementById('modalroot').innerHTML=`<div class="modalback" onclick="if(event.target===this)closeModal()"><div class="modal">${html}</div></div>`;applyEditOverrides()}function closeModal(){document.getElementById('modalroot').innerHTML=''}function esc(x){return String(x||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}/* ============================================================
    IEUM 외부 연동 (2번 카카오 JS SDK · 3번 Google OAuth/Gmail)
    - 설정값은 이 스크립트 맨 위의 window.IEUM_INTEGRATIONS 하나만 채우면 된다.
    - 여기에는 공개 가능한 키(JavaScript 키, OAuth 2.0 웹 클라이언트 ID)만 둔다.
@@ -2952,6 +3119,10 @@ function ieumFsMemoryPayload(m){
   if(Array.isArray(m.personStates)&&m.personStates.length)p.personStates=m.personStates.filter(function(x){return x&&x.name&&x.lifeStage;}).map(function(x){return {name:String(x.name).slice(0,20),lifeStage:String(x.lifeStage).slice(0,20)};});
   if(m.summary)p.summary=String(m.summary).slice(0,40);
   if(m.autoDeco)p.autoDeco=true;
+  if(m.eventTiming)p.eventTiming=String(m.eventTiming);
+  if(m.dateLabel)p.dateLabel=String(m.dateLabel);
+  if(typeof m.isDateApproximate==='boolean')p.isDateApproximate=m.isDateApproximate;
+  if(Array.isArray(m.personProfiles)&&m.personProfiles.length)p.personProfiles=m.personProfiles.slice(0,10).map(function(x){return {name:String(x.name||'').slice(0,30),relation:String(x.relation||'').slice(0,120),dateEvent:String(x.dateEvent||'').slice(0,120),situation:String(x.situation||'').slice(0,120),traitsOrMood:String(x.traitsOrMood||'').slice(0,120),uncertain:String(x.uncertain||'').slice(0,120)};});
   return p;
 }
 function ieumFsMemoryFromDoc(id,d){
@@ -2990,6 +3161,10 @@ function ieumFsMemoryFromDoc(id,d){
   if(d.siblingName)m.siblingName=String(d.siblingName);
   if(Array.isArray(d.people))m.people=d.people.map(String);
   if(d.autoDeco)m.autoDeco=true;
+  if(d.eventTiming)m.eventTiming=String(d.eventTiming);
+  if(d.dateLabel)m.dateLabel=String(d.dateLabel);
+  if(typeof d.isDateApproximate==='boolean')m.isDateApproximate=d.isDateApproximate;
+  if(Array.isArray(d.personProfiles))m.personProfiles=d.personProfiles;
   return m;
 }
 function ieumFsSaveMemory(m){
@@ -3338,7 +3513,7 @@ function ieumDailyTintStyle(m){
   return 'background:linear-gradient(150deg,'+c[0]+' 0%,'+c[1]+' 100%);color:'+c[2]+';';
 }
 function ieumDailySafeId(id){ return String(id==null?'':id).replace(/[^a-zA-Z0-9_\-]/g,''); }
-function ieumDailyDateText(d){ return String(d||'').replace(/-/g,'.'); }
+function ieumDailyDateText(d){ return String(d||'').replace(/-/g,'.'); } function ieumDailyMemDate(m){ m=m||{}; if(m.date&&m.eventTiming!=='future') return String(m.date).replace(/-/g,'.'); return ieumMemoryDateText(m); }
 function ieumBoardQuote(m){
   var qi=(m&&typeof m.quote==='number'&&m.quote>=0&&m.quote<IEUM_QUOTES.length)?m.quote:(ieumDailyHash(String((m&&m.title)||''))%IEUM_QUOTES.length);
   return IEUM_QUOTES[qi];
@@ -3755,7 +3930,7 @@ function ieumAutoDecoInfo(m){
   if(String(m.friendName||'').indexOf('·')!==-1) who=String(m.friendName);
   else if(Array.isArray(m.people)&&m.people.length>1) who=m.people.join(' · ');
   else if(m.friendName&&m.friendName!=='친구') who=String(m.friendName);
-  return { icon:icon, label:label, title:title, mood:mood, who:who, dateText:ieumDailyDateText(m.date||'') };
+  return { icon:icon, label:label, title:title, mood:mood, who:who, dateText:ieumDailyMemDate(m) };
 }
 function ieumDailyIsAuto(m){
   if(!m) return false;
@@ -3846,7 +4021,7 @@ function ieumDailyFrame(m){
     art=m.photoData
       ? '<span class="gArt"><img src="'+m.photoData+'" alt=""></span>'
       : '<span class="gArt gPostcard" style="'+ieumDailyTintStyle(m)+'"><span>'+esc(m.emoji||'📷')+'</span></span>';
-    plaque='<span class="gPlaque"><strong>'+esc(m.title||'제목 없는 기록')+'</strong><span>'+esc(ieumDailyDateText(m.date))+' · '+esc(m.shared?author:(who.emoji+' '+who.name))+'</span></span>';
+    plaque='<span class="gPlaque"><strong>'+esc(m.title||'제목 없는 기록')+'</strong><span>'+esc(ieumDailyMemDate(m))+' · '+esc(m.shared?author:(who.emoji+' '+who.name))+'</span></span>';
     label=(m.title||'기록')+' 크게 보기';
   } else if(isQuote){
     var q=ieumBoardQuote(m);
@@ -3855,11 +4030,11 @@ function ieumDailyFrame(m){
       +'<span class="gQuoteText">'+esc(q.text)+'</span>'
       +'<span class="gQuoteRule" style="background:'+q.accent+'"></span>'
       +'</span>';
-    plaque='<span class="gPlaque gPlaqueQuote"><strong>'+esc(q.text)+'</strong><span>'+esc(author)+' · '+esc(ieumDailyDateText(m.date))+'</span></span>';
+    plaque='<span class="gPlaque gPlaqueQuote"><strong>'+esc(q.text)+'</strong><span>'+esc(author)+' · '+esc(ieumDailyMemDate(m))+'</span></span>';
     label=q.text+' · '+author+' 크게 보기';
   } else {
     art='<span class="gArt gLetter"><span class="gLetterSeal">♥</span><span class="gLetterText">'+esc(m.text||'')+'</span></span>';
-    plaque='<span class="gPlaque"><strong>'+esc(m.title||'제목 없는 기록')+'</strong><span>'+esc(ieumDailyDateText(m.date))+' · '+esc(m.shared?author:(who.emoji+' '+who.name))+'</span></span>';
+    plaque='<span class="gPlaque"><strong>'+esc(m.title||'제목 없는 기록')+'</strong><span>'+esc(ieumDailyMemDate(m))+' · '+esc(m.shared?author:(who.emoji+' '+who.name))+'</span></span>';
     label=(m.title||'기록')+' 크게 보기';
   }
   return '<button type="button" class="gItem'+(isQuote?' gItemQuote':'')+'" onclick="ieumOpenMemory(\''+ieumDailySafeId(m.id)+'\')" aria-label="'+esc(label)+'" title="'+esc(isQuote?(ieumBoardQuote(m).text+' · '+author):(m.title||''))+'">'
@@ -3924,7 +4099,7 @@ function ieumOpenMemory(id){
   }
   var body=(isPhoto&&m.text)?'<p class="dailyBigText">'+esc(m.text)+'</p>':'';
   var kindTag=isAuto?'🐾 자동 꾸밈':(isQuote?'🏷️ 글귀':(isPhoto?'📷 사진':'💌 편지'));
-  var meta='<div class="dailyBigMeta"><span class="dailyKindTag">'+kindTag+'</span><span>'+esc(ieumDailyDateText(m.date))+'</span><span class="dailyBigAuthor">'+esc(author)+'</span>'+((isQuote||m.shared)?'':'<span>'+esc(who.emoji+' '+who.name)+'</span>')+'</div>';
+  var meta='<div class="dailyBigMeta"><span class="dailyKindTag">'+kindTag+'</span><span>'+esc(ieumDailyMemDate(m))+'</span><span class="dailyBigAuthor">'+esc(author)+'</span>'+((isQuote||m.shared)?'':'<span>'+esc(who.emoji+' '+who.name)+'</span>')+'</div>';
   var heading=isQuote?ieumBoardQuote(m).text:(m.title||'제목 없는 기록');
   var canDel=ieumBoardCanDelete(m);
   var delLabel=m.shared?'보드에서 내리기':'이 기록 지우기';
@@ -5328,7 +5503,7 @@ function ieumPchatApplyCardStates(card, td){
 
 /* ---------- 대화 상태 ---------- */
 function ieumPchatNewPending(){
-  return { raw: '', date: ieumCheckinToday(), friendId: '', friendName: '', alone: false, location: '', place: '', placeHint: false, menu: '', activity: '', occasion: '', contactNote: '', people: [], personStates: [], personProfiles: [], unlinkedPeopleMentioned: [], summary: '', familyKey: '', lifeStage: '', militaryRank: '', mood: '', moodNote: '', friendNote: '', detailNote: '', siblingName: '', sibNote: '', sibStage: '', onlyChild: false };
+  return { raw: '', date: ieumCheckinToday(), dateLabel: '', eventTiming: '', isDateApproximate: false, friendId: '', friendName: '', alone: false, location: '', place: '', placeHint: false, menu: '', activity: '', occasion: '', contactNote: '', people: [], personStates: [], personProfiles: [], unlinkedPeopleMentioned: [], summary: '', familyKey: '', lifeStage: '', militaryRank: '', mood: '', moodNote: '', friendNote: '', detailNote: '', siblingName: '', sibNote: '', sibStage: '', onlyChild: false };
 }
 function ieumPchatReset(idx){
   var ops = ieumPchatOpeners();
@@ -5345,7 +5520,7 @@ function ieumPchatReset(idx){
     friendId: '', friendName: '', alone: false,
     pending: null, saved: null, savedUndo: null, saveToken: 0, memoryCommitted: false,
     date: ieumCheckinToday(),
-    lowQ: ieumPchatLowQActive(), ruleAsked: {}
+    lowQ: ieumPchatLowQActive(), ruleAsked: {}, ruleAskedDetail: {}
   };
   return IEUM_PCHAT;
 }
@@ -5374,10 +5549,12 @@ function ieumPchatProgHtml(p){ return ''; }
 /* ---------- 자동 기억: 같은 기억 문서 1개를 계속 업데이트 ---------- */
 function ieumPchatMergeData(d, patch){
   if (!d || !patch) return d;
-  var updatable = { date: 1, activity: 1, menu: 1, occasion: 1, contactNote: 1, mood: 1, friendName: 1, friendId: 1, familyKey: 1, detailNote: 1, siblingName: 1, sibNote: 1, sibStage: 1, onlyChild: 1, alone: 1, summary: 1 };
+  var updatable = { date: 1, dateLabel: 1, eventTiming: 1, activity: 1, menu: 1, occasion: 1, contactNote: 1, mood: 1, friendName: 1, friendId: 1, familyKey: 1, detailNote: 1, siblingName: 1, sibNote: 1, sibStage: 1, onlyChild: 1, alone: 1, summary: 1 };
   for (var k in patch) {
     if (!Object.prototype.hasOwnProperty.call(patch, k)) continue;
     var v = patch[k];
+    if (k === 'date' && v === null) { d.date = ''; continue; }
+    if (k === 'isDateApproximate') { d.isDateApproximate = !!v; continue; }
     if (v === undefined || v === null || v === '') continue;
     if (k === 'raw') {
       var s = String(v);
@@ -5419,14 +5596,20 @@ function ieumPchatMergeData(d, patch){
 }
 function ieumPchatBuildCard(p, prev){
   var d = p.pending || {};
+  var __evTiming = d.eventTiming || '';
+  var __evDate = d.date || '';
+  if (!__evDate && !__evTiming && !d.dateLabel) __evDate = p.date || ieumCheckinToday();
   var card = ieumCheckinMemoryCard({
-    date: d.date || p.date || ieumCheckinToday(),
+    date: __evDate, dateLabel: d.dateLabel || '', eventTiming: __evTiming, isDateApproximate: d.isDateApproximate === true,
     friendId: d.friendId || '', friendName: d.friendName || '', alone: !!d.alone,
     location: d.location || '', place: d.place || '', menu: d.menu || '', activity: d.activity || '',
     contactNote: d.contactNote || '', people: d.people || [],
     occasion: d.occasion || '', lifeStage: d.lifeStage || '', militaryRank: d.militaryRank || ''
   });
   if (prev && prev.id) card.id = prev.id;
+  if (Array.isArray(d.personProfiles) && d.personProfiles.length) {
+    card.personProfiles = d.personProfiles.filter(function(x){ return x && x.name && (x.relation || x.dateEvent || x.situation || x.traitsOrMood || x.uncertain); }).map(function(x){ return { name: String(x.name), relation: String(x.relation || ''), dateEvent: String(x.dateEvent || ''), situation: String(x.situation || ''), traitsOrMood: String(x.traitsOrMood || ''), uncertain: String(x.uncertain || '') }; });
+  }
   card.rawText = d.raw || '';
   if (d.mood) card.mood = String(d.mood);
   if (d.moodNote) card.moodNote = String(d.moodNote);
@@ -5521,18 +5704,41 @@ function ieumPchatWriteCard(p){
   var d = p.pending || {};
   var td = ieumCheckinToday();
   try { ieumRegisterCardPeople(card, 'puppy', p.savedUndo || null); } catch (e) {}
-  var __memDate = String(d.date || td).slice(0, 10);
-  try {
-    ieumPchatMemberContacts(d).forEach(function(c){
-      c.last = __memDate; c.meet = __memDate;
-    });
-    ieumPchatApplyCardStates(card, td);
-  } catch (e) {}
+  ieumPchatStampContacts(card, d, td);
   try { if (!S.settings) S.settings = {}; S.settings.contactPrefs = ieumContactPrefsPayload(); } catch (e) {}
   try { save(); } catch (e) {}
   try { ieumFsSaveMemory(card); } catch (e) {}
   try { ieumPushContactPrefs(); } catch (e) {}
   try { var st = ieumCheckinState(); st.lastDoneTitle = card.title; } catch (e) {}
+}
+/* 기억 카드의 일정·경험 시점을 인연에게 반영한다. 미래 약속은 '최근 만남'으로 찍지 않는다 */
+function ieumPchatStampContacts(card, d, td){
+  if (!card) return;
+  var timing = card.eventTiming === 'future' ? 'future' : (card.eventTiming === 'unknown' ? 'unknown' : 'past');
+  var cardDate = String(card.date || '').slice(0, 10);
+  var evDate = timing === 'past' ? (cardDate || String(td || '').slice(0, 10)) : (ieumDateValid(cardDate) ? cardDate : '');
+  try {
+    ieumPchatMemberContacts(d).forEach(function(c){
+      c.lastEventTiming = timing;
+      c.lastDate = evDate;
+      c.lastDateLabel = String(card.dateLabel || '');
+      c.lastDateApprox = card.isDateApproximate === true;
+      if (timing === 'past') { c.last = evDate; c.meet = evDate; }
+      c.updatedAt = String(td || '').slice(0, 10);
+    });
+    ieumPchatApplyCardProfiles(card);
+    ieumPchatApplyCardStates(card, td);
+  } catch (e) {}
+}
+/* 인물별 프로필의 관계(relation)를 초대 전 인연에게 저장한다 (예: 서울약대 동기) */
+function ieumPchatApplyCardProfiles(card){
+  if (!card || !Array.isArray(card.personProfiles)) return;
+  card.personProfiles.forEach(function(pr){
+    if (!pr || !pr.name) return;
+    var c = null; try { c = ieumFindContactByName(pr.name); } catch (e) {}
+    if (!c || !ieumIsLocalPerson(c)) return;
+    if (pr.relation) { var rel = ieumRelationDisplay(pr.relation); if (rel && c.relation !== rel) c.relation = rel; }
+  });
 }
 function ieumPchatCommitSave(token){
   var p = (typeof IEUM_PCHAT !== 'undefined') ? IEUM_PCHAT : null;
@@ -5570,13 +5776,7 @@ function ieumPchatCommitSave(token){
   p.saved = card; msg.data = card;
   ieumPchatReplaceMem(card);
   try { ieumRegisterCardPeople(card, 'puppy', snap); } catch (e) {}
-  var __memDate = String(d.date || td).slice(0, 10);
-  try {
-    ieumPchatMemberContacts(d).forEach(function(c){
-      c.last = __memDate; c.meet = __memDate;
-    });
-    ieumPchatApplyCardStates(card, td);
-  } catch (e) {}
+  ieumPchatStampContacts(card, d, td);
   try { if (!S.settings) S.settings = {}; S.settings.contactPrefs = ieumContactPrefsPayload(); } catch (e) {}
   try { save(); } catch (e) {}
   try { ieumFsSaveMemory(card); } catch (e) {}
@@ -5618,7 +5818,7 @@ function ieumPchatClose(p, opts){
   var sign = ieumPchatSignoff(p, early);
   if (!p.saved) {
     p.step = 'opener'; p.turns = 0;
-    p.friendId = ''; p.friendName = ''; p.alone = false; p.pending = null; p.ruleAsked = {};
+    p.friendId = ''; p.friendName = ''; p.alone = false; p.pending = null; p.ruleAsked = {}; p.ruleAskedDetail = {};
     ieumPchatPupSay(p, sign);
     p.chips = ieumPchatOpenerChips();
     try { render(); } catch (e) { try { ieumPchatPaint(); } catch (e2) {} }
@@ -5882,6 +6082,12 @@ function ieumPchatRuleDateKo(td){
 function ieumPchatRuleDateEvent(d, td){
   var occ = String((d && d.occasion) || ''), menu = String((d && d.menu) || ''), act = String((d && d.activity) || ''), place = String((d && d.place) || '');
   var what = menu || act || place;
+  if ((d && d.eventTiming) === 'future') {
+    if (!what && !occ) return '';
+    var dl = String((d && d.dateLabel) || '').trim();
+    if (!dl && td) dl = ieumPchatRuleDateKo(td);
+    return (dl ? dl + ' ' : '') + (what || occ) + ' 약속';
+  }
   var body = '';
   if (occ && what) body = occ + '에 ' + what + ' 함께함';
   else if (what) body = what + ' 함께함';
@@ -5971,6 +6177,34 @@ function ieumPchatRuleReact(p, d, patch, added, newStates){
   return bits.join(' ');
 }
 /* 질문은 가끔, 정말 궁금한 점이 있을 때만 1개. 직전 말풍선에 물음표가 있으면 묻지 않는다. */
+/* 약속·일정·식사·여행·만남에서 비어 있는 핵심 디테일(누구·언제·어디)을 가볍게 1가지만 묻는다 */
+function ieumPchatRuleDetailQuestion(p, d, raw){
+  d = d || (p && p.pending) || {};
+  var txt = String(raw || '');
+  var apt = /(약속|먹기로|가기로|보기로|만나기로|만날\s*예정|모이기로|나들이|여행|데이트|먹으러|만나서|할\s*거|할\s*예정|예정)/.test(txt) || d.eventTiming === 'future' || d.eventTiming === 'present';
+  var what = d.menu || d.activity || d.place || d.occasion || '';
+  if (!apt || !what) return '';
+  p.ruleAskedDetail = p.ruleAskedDetail || {};
+  /* 1) 누구랑 — 아직 함께하는 사람이 없을 때 */
+  var hasWho = !!(d.friendName || (Array.isArray(d.people) && d.people.length) || d.alone);
+  if (!hasWho && !p.ruleAskedDetail.who) {
+    p.ruleAskedDetail.who = 1;
+    return '누구랑 같이 가시기로 했어요?';
+  }
+  /* 2) 언제 — 시기가 막연하거나 비어 있을 때 */
+  var exact = !!(d.date && ieumDateValid(d.date)) && d.eventTiming !== 'past';
+  var vague = !exact && !!(d.dateLabel || d.eventTiming === 'future');
+  if (vague && !p.ruleAskedDetail.when) {
+    p.ruleAskedDetail.when = 1;
+    return (d.dateLabel ? String(d.dateLabel) + ' ' : '') + '언제쯤 보시기로 했어요?';
+  }
+  /* 3) 어디 — 장소·가게가 아직 없을 때 */
+  if (!d.place && !p.ruleAskedDetail.place) {
+    p.ruleAskedDetail.place = 1;
+    return /(라멘|초밥|고기|국밥|파스타|커피|맛집)/.test(String(d.menu || '')) ? ('어느 ' + d.menu + '집으로 가시는 거예요?') : '어느 곳으로 가시는 거예요?';
+  }
+  return '';
+}
 function ieumPchatRuleQuestion(p, d, freshNames, raw){
   if (ieumPchatLowQActive() || p.lowQ) return '';
   var msgs = p.messages || [];
@@ -5978,6 +6212,8 @@ function ieumPchatRuleQuestion(p, d, freshNames, raw){
     var m = msgs[i];
     if (m && m.from === 'pup' && m.type === 'text') { if (String(m.text || '').indexOf('?') !== -1) return ''; break; }
   }
+  var dq = ieumPchatRuleDetailQuestion(p, d, raw);
+  if (dq) return dq;
   var txt = String(raw || '');
   var cands = (freshNames && freshNames.length ? freshNames.slice() : ((d.people || []).slice())).filter(function(nm){ return nm && txt.indexOf(nm) !== -1; });
   if (!cands.length) return '';
@@ -6062,7 +6298,14 @@ function ieumPchatRuleHandle(p, raw, skipTurns){
   /* 4) 자유 입력 한 줄 파싱 → 기억 기록 → 따뜻한 반응(질문은 가끔 1개) */
   var parsed = ieumCheckinParseText(txt, p.date || ieumCheckinToday());
   var patch = {};
-  if (parsed.dateExplicit && parsed.date) patch.date = parsed.date;
+  if (parsed.dateExplicit) {
+    patch.date = parsed.date || null;
+    patch.dateLabel = parsed.dateLabel || '';
+    patch.eventTiming = parsed.eventTiming || '';
+    patch.isDateApproximate = parsed.isDateApproximate === true;
+  } else if (parsed.eventTiming && !p.pending.dateLabel) {
+    patch.eventTiming = parsed.eventTiming;
+  }
   if (parsed.friendName) { patch.friendName = parsed.friendName; patch.friendId = parsed.friendId || ''; }
   if (parsed.friendId) patch.friendId = parsed.friendId;
   if (parsed.familyKey) patch.familyKey = parsed.familyKey;
@@ -6105,14 +6348,14 @@ function ieumPchatRuleHandle(p, raw, skipTurns){
     var np = { name: nmD, relation: old.relation || '', dateEvent: old.dateEvent || '', situation: old.situation || '', traitsOrMood: old.traitsOrMood || '', uncertain: old.uncertain || '' };
     if (!np.relation) np.relation = ieumPchatRuleRelationOf(nmD);
     if (!np.situation) { newStates.forEach(function(x){ if (x.name === nmD && x.lifeStage) np.situation = x.lifeStage; }); }
-    if (!np.dateEvent) np.dateEvent = ieumPchatRuleDateEvent({ occasion: patch.occasion, menu: patch.menu, activity: patch.activity, place: patch.place }, patch.date || d.date);
+    if (!np.dateEvent) np.dateEvent = ieumPchatRuleDateEvent({ occasion: patch.occasion, menu: patch.menu, activity: patch.activity, place: patch.place, dateLabel: patch.dateLabel || d.dateLabel, eventTiming: patch.eventTiming || d.eventTiming }, patch.date || d.date);
     if (np.relation || np.dateEvent || np.situation || np.traitsOrMood || np.uncertain) profs.push(np);
   });
   if (profs.length) patch.personProfiles = profs;
 
   if (!patch.summary) {
     var sb = [];
-    var dateKo = ieumPchatRuleDateKo(patch.date || d.date);
+    var dateKo = ieumPchatRuleDateKo(patch.date || d.date) || ((patch.eventTiming || d.eventTiming) === 'future' ? (patch.dateLabel || d.dateLabel || '') : '');
     if (dateKo) sb.push(dateKo);
     var whatSum = patch.menu ? (patch.menu + ' 먹음') : (patch.activity ? (patch.activity + '함') : '');
     if (patch.occasion) sb.push(patch.occasion);
@@ -6142,6 +6385,7 @@ function ieumPchatProxyBase(){
 function ieumPchatLLMEnabled(){
   try { return !!(ieumPchatProxyBase() && typeof fetch === 'function' && typeof AbortController === 'function'); } catch (e) { return false; }
 }
+function ieumWeekdayKo(dateStr){var p=String(dateStr||'').slice(0,10).split('-').map(Number);if(p.length!==3||!p[0])return '';return ['일요일','월요일','화요일','수요일','목요일','금요일','토요일'][new Date(Date.UTC(p[0],p[1]-1,p[2])).getUTCDay()]||'';}
 function ieumPchatTodayKst(){
   try { var t = String(ieumCheckinToday() || '').slice(0, 10); if (/^\d{4}-\d{2}-\d{2}$/.test(t)) return t; } catch (e) {}
   try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date()); } catch (e2) {}
@@ -6190,6 +6434,9 @@ function ieumPchatLLMDraft(p){
   if (date && td && date === td) date = null; /* 기본값(오늘)은 알려진 날짜로 보내지 않는다 */
   return {
     date: date,
+    dateLabel: d.dateLabel || null,
+    eventTiming: d.eventTiming || null,
+    isDateApproximate: d.isDateApproximate === true,
     people: Array.isArray(d.people) ? d.people.slice(0, 10) : [],
     personStates: Array.isArray(d.personStates) ? d.personStates.filter(function(x){ return x && x.name && x.lifeStage; }).slice(0, 10) : [],
     personProfiles: Array.isArray(d.personProfiles) ? d.personProfiles.slice(0, 10) : [],
@@ -6244,6 +6491,7 @@ function ieumPchatLLMPayload(p, raw){
   return {
     message: String(raw || '').slice(0, 500),
     todayKst: ieumPchatTodayKst(),
+    todayWeekday: ieumWeekdayKo(ieumPchatTodayKst()),
     geoArea: area ? String(area).slice(0, 40) : null,
     userName: userName || null,
     lastAskedAbout: asked || null,
@@ -6355,8 +6603,25 @@ function ieumPchatLLMApply(p, raw, data, opts){
   /* 0) 정정으로 없어진 사람(removedPeople) — 카드·사람 목록·초대 전 인연에서 즉시 제거 */
   var removedNames = ieumPchatLLMSplitNames(Array.isArray(mp.removedPeople) ? mp.removedPeople : []);
 
-  /* 1) 날짜 — 모델이 todayKst 기준으로 계산한 날짜 */
-  if (mp.date && /^\d{4}-\d{2}-\d{2}$/.test(String(mp.date))) { d.date = String(mp.date).slice(0, 10); patch.date = d.date; }
+  /* 1) 날짜·시기 — 발화 시점(todayKst)과 일정·약속 시점(date·dateLabel·eventTiming)을 분리한다 */
+  var __mpTim = (mp.eventTiming === 'past' || mp.eventTiming === 'present' || mp.eventTiming === 'future' || mp.eventTiming === 'unknown') ? mp.eventTiming : '';
+  var __mpLbl = (mp.dateLabel === undefined || mp.dateLabel === null) ? '' : String(mp.dateLabel).replace(/\s+/g, ' ').trim().slice(0, 30);
+  var __mpDate = (mp.date && /^\d{4}-\d{2}-\d{2}$/.test(String(mp.date))) ? String(mp.date).slice(0, 10) : '';
+  var __mpApprox = (typeof mp.isDateApproximate === 'boolean') ? mp.isDateApproximate : null;
+  if (__mpTim) { d.eventTiming = __mpTim; patch.eventTiming = __mpTim; }
+  if (__mpLbl) { d.dateLabel = __mpLbl; patch.dateLabel = __mpLbl; }
+  if (__mpApprox !== null) { d.isDateApproximate = __mpApprox; patch.isDateApproximate = __mpApprox; }
+  if (__mpDate) { d.date = __mpDate; patch.date = __mpDate; }
+  else if (d.eventTiming === 'future' || d.eventTiming === 'unknown') { d.date = ''; patch.date = null; }
+  else if (mp.dateLabel || __mpApprox === true) { d.date = ''; patch.date = null; }
+  /* 미래 약속 정리: dateLabel이 막연하면 date를 비우고, 정확한 라벨이면 서버 계산 날짜로 맞춘다 */
+  if (d.eventTiming === 'future') {
+    var __tdK = String(ieumCheckinToday() || '').slice(0, 10);
+    var __resK = d.dateLabel ? ieumResolveDateLabel(d.dateLabel, __tdK) : '';
+    if (d.dateLabel && ieumIsVagueDateLabel(d.dateLabel) && !__resK) { d.date = ''; patch.date = null; }
+    else if (__resK) { if (d.date !== __resK) { d.date = __resK; patch.date = __resK; } }
+    else if (d.date && __tdK && d.date < __tdK) { d.date = ''; patch.date = null; }
+  }
 
   /* 2) 기억 텍스트 필드 — 정정(isCorrection)이면 모델이 남긴 값만 남기고 잘못 잡힌 필드는 비운다 */
   var textKeys = ['location', 'place', 'activity', 'menu', 'occasion', 'militaryRank', 'contactNote'];
@@ -6593,6 +6858,19 @@ function ieumPchatRememberSvg(){
     '<g class="pchatRemDots"><circle cx="6" cy="14" r="2" fill="#d8bf98"/><circle cx="74" cy="10" r="2.2" fill="#d8bf98"/><circle cx="82" cy="20" r="1.6" fill="#d8bf98"/></g>' +
   '</svg>';
 }
+function ieumPchatWhenLabel(card){
+  card = card || {};
+  if (card.eventTiming === 'future') {
+    var d = String(card.date || '').slice(0, 10);
+    if (ieumDateValid(d)) return fmt(d) + (card.isDateApproximate === true ? '쯤 (예정)' : ' (예정)');
+    if (card.dateLabel) return String(card.dateLabel) + ' (예정)';
+    return '날짜 미정';
+  }
+  if (card.eventTiming === 'unknown') return card.date ? fmt(card.date) : (card.dateLabel || '날짜 미정');
+  if (card.date && ieumDateValid(String(card.date).slice(0, 10))) return ieumPchatDateLabel(card.date);
+  if (card.dateLabel) return String(card.dateLabel);
+  return '—';
+}
 function ieumPchatDateLabel(date){
   var s = String(date || '').slice(0, 10);
   if (!s) return '—';
@@ -6617,7 +6895,7 @@ function ieumPchatSummaryHtml(card){
   var who = ieumPchatDisplayPerson(card.friendName || '') || (card.alone ? '나 혼자' : '');
   var where = [card.location, card.place].filter(Boolean).join(' ');
   var items = [];
-  items.push(['언제', ieumPchatDateLabel(card.date)]);
+  items.push(['언제', ieumPchatWhenLabel(card)]);
   if (who) items.push(['누구', who]);
   if (where) items.push(['어디', where]);
   if (card.activity) items.push(['활동', card.activity]);
@@ -6776,8 +7054,17 @@ function ieumPchatOpenDetail(){
    ============================================================ */
 function ieumLocalDetail(id){
   var c=contact(id),u=user(id); if(!c) return;
+  var rel=ieumRelationDisplay(c.relation||'');
   var rows=[];
-  rows.push(['최근', (c.last?fmt(c.last):'—')+(c.contextCount?(' · '+c.contextCount+'번 기억'):'')]);
+  var __tim=c.lastEventTiming||'past';
+  if(__tim==='future'){
+    rows.push(['예정', ieumEventDayText(c.lastDate, c.lastDateLabel, 'future', c.lastDateApprox===true)]);
+  } else if(__tim==='unknown'){
+    rows.push(['일정', ieumEventDayText(c.lastDate, c.lastDateLabel, 'unknown', false)]);
+  } else {
+    rows.push(['최근', (c.last?fmt(c.last):'—')+(c.contextCount?(' · '+c.contextCount+'번 기억'):'')]);
+  }
+  if(rel) rows.push(['관계',rel]);
   if(c.lastActivity) rows.push(['활동',c.lastActivity]);
   if(c.lastMenu) rows.push(['메뉴',c.lastMenu]);
   if(c.lastPlace||c.lastLocation) rows.push(['장소',[c.lastLocation,c.lastPlace].filter(Boolean).join(' ')]);
@@ -6785,9 +7072,9 @@ function ieumLocalDetail(id){
   if(c.lifeStage) rows.push(['시기',c.lifeStage+(c.militaryRank?' · '+c.militaryRank:'')]);
   if(c.notes) rows.push(['메모',c.notes]);
   var info=rows.map(function(r){return '<div class="localInfoRow"><span class="localInfoK">'+esc(r[0])+'</span><span class="localInfoV">'+esc(r[1])+'</span></div>'}).join('');
-  var mems=(S.memories||[]).filter(function(m){ return m && (m.user===id || m['with']===id || ieumBoardMemoryPeopleIds(m).indexOf(id)!==-1); }).map(function(m){ return '<div class="memory"><strong>'+esc(m.title)+'</strong><div class="tiny">'+fmt(m.date)+'</div><div>'+esc(m.text)+'</div></div>'; }).join('') || '<div class="smalltxt">아직 저장된 추억이 없어요.</div>';
+  var mems=(S.memories||[]).filter(function(m){ return m && (m.user===id || m['with']===id || ieumBoardMemoryPeopleIds(m).indexOf(id)!==-1); }).map(function(m){ return '<div class="memory"><strong>'+esc(m.title)+'</strong><div class="tiny">'+esc(ieumMemoryDateText(m))+'</div><div>'+esc(m.text)+'</div></div>'; }).join('') || '<div class="smalltxt">아직 저장된 추억이 없어요.</div>';
   openModal('<div class="between">'+avatar(id)+'<button class="close" type="button" onclick="closeModal()">×</button></div>'
-    +'<h2>'+esc(u.name)+' <span class="badge local" style="vertical-align:middle">초대 전 인연</span></h2>'
+    +'<h2>'+esc(u.name)+(rel?' · '+esc(rel):'')+' <span class="badge local" style="vertical-align:middle">초대 전 인연</span></h2>'
     +'<div class="smalltxt">아직 이음 친구로 연결되지 않았어요. 강아지 수다·채팅·일상에서 나온 이야기를 조용히 기억해 뒀어요.</div>'
     +'<h3>기억해 둔 것</h3><div class="localInfoGrid">'+info+'</div>'
     +'<h3>메모</h3><div class="actions" style="margin-top:6px"><input class="input" id="noteEdit" value="'+esc(c.notes||'')+'" placeholder="나만 보는 메모"><button class="btn small" onclick="saveNote(\''+id+'\')">메모 저장</button></div>'
