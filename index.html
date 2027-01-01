@@ -1941,14 +1941,15 @@ function ieumContactPrefsPayload(){
 function ieumPushContactPrefs(){
   try { if (typeof ieumFsReady === 'function' && ieumFsReady() && ieumFs.uid) ieumFsPushSettings(); } catch (e) {}
 }
-/* localPeople 를 통째로 교체 저장한다(merge 제한) — 정정으로 삭제된 '초대 전 인연'이 Firestore에 남지 않게 */
+/* localPeople·contactPrefs 를 통째로 교체 저장한다(merge 제한) — 정정으로 삭제된 '초대 전 인연'이 Firestore에 남지 않게 */
 function ieumFsReplaceLocalPeople(){
   try {
     if (typeof ieumFsReady !== 'function' || !ieumFsReady() || !ieumFs.uid) return false;
     var lp = (typeof ieumLocalPeoplePayload === 'function') ? (ieumLocalPeoplePayload() || {}) : {};
+    var cp = (typeof ieumContactPrefsPayload === 'function') ? (ieumContactPrefsPayload() || {}) : {};
     ieumFs.db.collection('ieum_settings').doc(ieumFs.uid).set(
-      { updatedAt: Date.now(), localPeople: lp },
-      { mergeFields: ['updatedAt', 'localPeople'] }
+      { updatedAt: Date.now(), localPeople: lp, contactPrefs: cp },
+      { mergeFields: ['updatedAt', 'localPeople', 'contactPrefs'] }
     ).catch(function(e){ try { console.warn('IEUM localPeople 교체 실패', e); } catch (_) {} });
     return true;
   } catch (e) { return false; }
